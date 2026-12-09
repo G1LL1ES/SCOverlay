@@ -128,7 +128,7 @@ public sealed class RawInputKeyboardMouseProvider : IDisposable
 
         lock (captureLock)
         {
-            pendingCaptureRegistration.Dispose();
+            pendingCaptureRegistration.Unregister();
             pendingCapture?.TrySetCanceled(CancellationToken.None);
             pendingCapture = completion;
             pendingCaptureRegistration = cancellationToken.Register(() =>
@@ -331,7 +331,7 @@ public sealed class RawInputKeyboardMouseProvider : IDisposable
         {
             completion = pendingCapture;
             pendingCapture = null;
-            pendingCaptureRegistration.Dispose();
+            pendingCaptureRegistration.Unregister();
         }
 
         completion?.TrySetResult(new InputCaptureResult(source, displayText, DateTimeOffset.UtcNow));

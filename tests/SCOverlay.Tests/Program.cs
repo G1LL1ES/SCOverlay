@@ -804,6 +804,80 @@ runner.Test("Profile editor rejects removing the only action binding", () =>
     Assert.True(rejected);
 });
 
+runner.Test("Binding an axis direction keeps the joystick and survives its removal", () =>
+{
+    OverlayProfile profile = DefaultProfiles.CreateHotasReference();
+    var captured = new KeyboardKeyInputSource { Key = "A", DisplayName = "A" };
+    OverlayProfile updated = ProfileEditor.AddInputBinding(profile, "strafe-x", captured, negative: true);
+    var axis = (CompositeAxisInputSource)updated.InputSources.Single(source => source.Id == "strafe-x");
+    var snapshot = new InputSnapshot(
+        DateTimeOffset.UtcNow,
+        new Dictionary<string, double> { [InputSnapshotKeys.JoystickAxis("joystick:0", 0)] = 0.6 },
+        new Dictionary<string, bool> { [InputSnapshotKeys.KeyboardButton("A")] = true });
+
+    Assert.True(ProfileValidator.Validate(updated).IsValid);
+    Assert.Equal(-0.4, InputSourceEvaluator.Evaluate(updated.InputSources, snapshot).GetAxis("strafe-x"));
+
+    string joystickId = axis.Components.Single(component => component.SourceKind == InputSourceKind.Axis).SourceId;
+    OverlayProfile pruned = ProfileEditor.RemoveInputBinding(updated, "strafe-x", joystickId);
+    Assert.True(ProfileValidator.Validate(pruned).IsValid);
+    Assert.Equal(-1.0, InputSourceEvaluator.Evaluate(pruned.InputSources, snapshot).GetAxis("strafe-x"));
+});
+
+runner.Test("Adding a joystick axis to a state action preserves the keyboard binding", () =>
+{
+    OverlayProfile profile = DefaultProfiles.CreateKbmDefault();
+    var captured = new JoystickAxisInputSource { DeviceId = "joystick:0", AxisIndex = 2, DisplayName = "Axis 2" };
+    OverlayProfile updated = ProfileEditor.AddInputBinding(profile, "brake", captured);
+    var snapshot = new InputSnapshot(
+        DateTimeOffset.UtcNow,
+        new Dictionary<string, double>(),
+        new Dictionary<string, bool> { [InputSnapshotKeys.KeyboardButton("X")] = true });
+
+    Assert.True(ProfileValidator.Validate(updated).IsValid);
+    Assert.Equal(1.0, InputSourceEvaluator.Evaluate(updated.InputSources, snapshot).GetAxis("brake"));
+});
+
+runner.Test("Changing a physical joystick binding keeps its inversion and other inputs", () =>
+{
+    var captured = new JoystickAxisInputSource { DeviceId = "joystick:0", AxisIndex = 2, Scale = 0.5, Invert = true };
+    OverlayProfile updated = ProfileEditor.AddInputBinding(DefaultProfiles.CreateKbmDefault(), "look-x", captured);
+    JoystickAxisInputSource original = updated.InputSources.OfType<JoystickAxisInputSource>().Single();
+    OverlayProfile rebound = ProfileEditor.RebindInputSource(updated, original.Id,
+        new JoystickAxisInputSource { DeviceId = "joystick:1", AxisIndex = 4 });
+    JoystickAxisInputSource binding = rebound.InputSources.OfType<JoystickAxisInputSource>().Single();
+
+    Assert.Equal(original.Id, binding.Id);
+    Assert.Equal("joystick:1", binding.DeviceId);
+    Assert.Equal(4, binding.AxisIndex);
+    Assert.Equal(0.5, binding.Scale);
+    Assert.True(binding.Invert);
+    Assert.Equal(2, rebound.InputSources.OfType<CompositeAxisInputSource>().Single().Components.Count);
+    Assert.True(ProfileValidator.Validate(rebound).IsValid);
+});
+
+runner.Test("Device-specific button capture ignores the other device type and held input", () =>
+{
+    string joystick = InputSnapshotKeys.JoystickButton("hid:stick", 1);
+    string key = InputSnapshotKeys.KeyboardButton("K");
+    string mouse = InputSnapshotKeys.MouseButton("X1");
+    InputSnapshot baseline = InputSnapshot.Empty() with
+    {
+        Buttons = new Dictionary<string, bool> { [key] = true }
+    };
+    InputSnapshot current = InputSnapshot.Empty() with
+    {
+        Buttons = new Dictionary<string, bool> { [joystick] = true, [key] = true, [mouse] = true }
+    };
+
+    Assert.True(WindowsInputProvider.TryCaptureButton(baseline, current, InputCaptureDevice.Joystick)
+        ?.CapturedSource is JoystickButtonInputSource { ButtonIndex: 1 });
+    Assert.True(WindowsInputProvider.TryCaptureButton(baseline, current, InputCaptureDevice.KeyboardMouse)
+        ?.CapturedSource is MouseButtonInputSource { Button: "X1" });
+    Assert.True(WindowsInputProvider.TryCaptureButton(InputSnapshot.Empty(), current, InputCaptureDevice.KeyboardMouse)
+        ?.CapturedSource is KeyboardKeyInputSource { Key: "K" });
+});
+
 runner.Test("Profile editor can replace state text axis with a button", () =>
 {
     OverlayProfile profile = DefaultProfiles.CreateHotasReference();

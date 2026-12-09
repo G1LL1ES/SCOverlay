@@ -85,23 +85,15 @@ The main tabs are:
 
 ## Setup Tab
 
-Use **Setup** to choose the active profile, manage profiles, start the desktop overlay, and copy the OBS browser source URL.
+The top of **Setup** gives you two ways to use the overlay. The **OBS browser source** panel shows the active address and **Copy URL**. The **Desktop overlay** panel shows whether the overlay is visible and provides controls to show, lock, make it click-through, or reset its position. The other tabs have a **Copy OBS URL** button in the header.
 
-The detected devices list shows what SC Overlay can currently see from Windows. If you plug in or unplug devices, use **Refresh Devices** before binding controls.
+Use **Profiles** to select an active profile, **Save profile**, or enter a name and choose **New copy**. **Import** loads a profile JSON file and **Export** saves the current profile as a JSON file you can back up or share. The active profile name is visible across all five tabs.
+
+The **Detected devices** list shows the devices SC Overlay can see in Windows. If you plug in or unplug a device, choose **Refresh devices** before binding controls.
 
 **Star Citizen axis response** can apply the deadzone and saturation values from your active `actionmaps.xml` before SC Overlay renders joystick movement. Select the file manually if it is not detected automatically. This setting is optional and falls back to raw input for any axis it cannot match confidently.
 
-Useful buttons:
-
-- **Save Profile** saves changes to the current profile.
-- **New Profile** creates a profile copy you can customize.
-- **Import Profile** loads a profile JSON file.
-- **Export Profile** saves the current profile as a JSON file you can back up or share.
-- **Open Logs Folder** opens the local log folder.
-- **Export Diagnostics** creates a local diagnostic report you can inspect or share when troubleshooting.
-- **Check for Updates** checks the latest stable GitHub release without downloading or installing anything.
-
-The **Check automatically** option is enabled by default. Update checks are local requests to GitHub; no profiles, bindings, diagnostics, or telemetry are uploaded.
+The **Support** section contains **Open logs folder**, **Export diagnostics**, and update controls. **Check for updates** looks for the latest stable GitHub release. **Check for updates automatically** is enabled by default. The app sends only the release check request to GitHub.
 
 ## Bindings Tab
 
@@ -120,19 +112,9 @@ Common actions include:
 - Brake.
 - Analog strafe/look/throttle/roll/brake axes.
 
-To bind an action:
+Find the action in the table and click **Bind** in the **Joystick** or **Keyboard / Mouse** column. The row shows when it is listening, and the prompt above the table tells you what to press or move. For keyboard and mouse on an axis, **Bind negative** and **Bind positive** assign the two directions.
 
-1. Select the action.
-2. Choose the capture type when applicable.
-3. Click **Capture**.
-4. Press the key, mouse button, joystick button, or move the joystick axis you want to bind.
-5. Save the profile.
-
-To remove a binding:
-
-1. Select the binding.
-2. Click **Remove**.
-3. Save the profile.
+Click an existing binding to change it, or use **Add binding** for an alternate input. **Remove** deletes the binding beside it when the action has another input. Changes save to the active profile automatically.
 
 Keyboard inputs and controller inputs can live in the same profile. You do not need separate profiles just because one action comes from a keyboard and another comes from a joystick.
 
@@ -142,7 +124,7 @@ Controller axis inversion is available for controller inputs. Keyboard inputs do
 
 ## Appearance Tab
 
-Use **Appearance** to control the global look of the overlay.
+Use **Appearance** to control the global look of the overlay. The **Preset and colors** panel includes a text preview. **Scale and opacity** and **Effects** group the remaining controls. Choose **Apply** at the bottom to apply your edits.
 
 ![SC Overlay Appearance tab](docs/screenshots/appearance.png)
 
@@ -169,7 +151,7 @@ Input colors affect the element showing the actual input reading. Frame colors a
 
 ## Elements Tab
 
-Use **Elements** to customize individual widgets.
+Use **Elements** to select a widget, then adjust its **Layout** and **Widget settings**.
 
 ![SC Overlay Elements tab](docs/screenshots/elements.png)
 
@@ -220,11 +202,9 @@ Diagnostics stay on your machine unless you choose to share the exported file.
 SC Overlay serves a local browser source while the app is running.
 
 1. Start SC Overlay.
-2. Go to **Setup**.
-3. Copy the OBS browser source URL shown in the app.
-4. In OBS, add a **Browser** source.
-5. Paste the URL.
-6. Set the browser source size to match your desired canvas area.
+2. In **Setup**, choose **Copy URL** in the **OBS browser source** panel.
+3. In OBS, add a **Browser** source and paste the URL.
+4. Set the browser source size to match your desired canvas area.
 
 The OBS source updates live as SC Overlay samples inputs. The server is local by default and is intended for the same machine running OBS.
 
@@ -236,18 +216,17 @@ The desktop overlay is a transparent always-on-top overlay window.
 
 Controls are available from **Setup** and from the system tray icon:
 
-- **Show** opens or hides the desktop overlay.
-- **Locked** prevents moving or resizing the overlay.
+- **Show overlay** opens or hides the desktop overlay.
+- **Lock position** prevents moving or resizing the overlay.
 - **Click-through** lets mouse clicks pass through the overlay to the window underneath. Enabling click-through also locks the overlay.
-- **Reset Position** restores the desktop overlay to its default placement.
+- **Reset position** restores the desktop overlay to its default placement.
 
 To move or resize the overlay:
 
-1. Turn on **Show**.
-2. Turn off **Locked**.
-3. Turn off **Click-through** if it is enabled.
-4. Drag or resize the desktop overlay.
-5. Lock it again when placed.
+1. Turn on **Show overlay**.
+2. Turn off **Lock position** to enable moving and resizing.
+3. Drag or resize the desktop overlay.
+4. Lock it again when placed.
 
 Resizing scales the rendered HUD to the overlay window. Use the per-element scale and position controls when you want to rearrange individual widgets instead of scaling the whole overlay.
 
@@ -275,9 +254,9 @@ You normally do not need to touch these files directly. Use profile import/expor
 If something crashes, fails to start, or behaves strangely:
 
 1. Open SC Overlay.
-2. Go to **Setup**.
-3. Click **Open Logs Folder** to inspect the latest log.
-4. Click **Export Diagnostics** to create a local diagnostic report.
+2. Go to **Support** in **Setup**.
+3. Click **Open logs folder** to inspect the latest log.
+4. Click **Export diagnostics** to create a local diagnostic report.
 
 The diagnostic export can include app settings summaries, active profile metadata, detected devices, raw input snapshots, evaluated overlay values, and recent log lines.
 

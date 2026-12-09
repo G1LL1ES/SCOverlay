@@ -67,27 +67,28 @@ public sealed class WindowsInputProvider : IInputProvider, IDisposable
 
     public async ValueTask<InputCaptureResult> CaptureNextBindingAsync(CancellationToken cancellationToken = default)
     {
-        return await CaptureNextBindingCoreAsync(expectedKind: null, cancellationToken).ConfigureAwait(false);
+        return await CaptureNextBindingAsync(null, InputCaptureDevice.Any, cancellationToken).ConfigureAwait(false);
     }
 
     public async ValueTask<InputCaptureResult> CaptureNextBindingAsync(InputSourceKind expectedKind, CancellationToken cancellationToken = default)
     {
-        return await CaptureNextBindingCoreAsync(expectedKind, cancellationToken).ConfigureAwait(false);
+        return await CaptureNextBindingAsync(expectedKind, InputCaptureDevice.Any, cancellationToken).ConfigureAwait(false);
     }
 
     public async ValueTask<InputCaptureResult> CaptureNextBindingAsync(InputSourceKind? expectedKind, CancellationToken cancellationToken = default)
     {
-        return await CaptureNextBindingCoreAsync(expectedKind, cancellationToken).ConfigureAwait(false);
+        return await CaptureNextBindingAsync(expectedKind, InputCaptureDevice.Any, cancellationToken).ConfigureAwait(false);
     }
 
-    private async ValueTask<InputCaptureResult> CaptureNextBindingCoreAsync(InputSourceKind? expectedKind, CancellationToken cancellationToken)
+    public async ValueTask<InputCaptureResult> CaptureNextBindingAsync(
+        InputSourceKind? expectedKind, InputCaptureDevice device, CancellationToken cancellationToken = default)
     {
         using var captureCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 
-        Task<InputCaptureResult> snapshotCapture = CaptureSnapshotChangeAsync(expectedKind, captureCancellation.Token);
+        Task<InputCaptureResult> snapshotCapture = CaptureSnapshotChangeAsync(expectedKind, device, captureCancellation.Token);
         try
         {
-            if (expectedKind is null or InputSourceKind.Button)
+            if (device != InputCaptureDevice.Joystick && expectedKind is (null or InputSourceKind.Button))
             {
                 Task<InputCaptureResult> keyboardMouseCapture = keyboardMouse.CaptureNextBindingAsync(captureCancellation.Token).AsTask();
                 return await AwaitFirstCompletedCaptureAsync(
@@ -126,7 +127,8 @@ public sealed class WindowsInputProvider : IInputProvider, IDisposable
         throw new OperationCanceledException(cancellationToken);
     }
 
-    private async Task<InputCaptureResult> CaptureSnapshotChangeAsync(InputSourceKind? expectedKind, CancellationToken cancellationToken)
+    private async Task<InputCaptureResult> CaptureSnapshotChangeAsync(
+        InputSourceKind? expectedKind, InputCaptureDevice device, CancellationToken cancellationToken)
     {
         InputSnapshot baseline = Poll();
 
@@ -138,14 +140,14 @@ public sealed class WindowsInputProvider : IInputProvider, IDisposable
 
             if (expectedKind is null or InputSourceKind.Button)
             {
-                InputCaptureResult? button = TryCaptureButton(baseline, current);
+                InputCaptureResult? button = TryCaptureButton(baseline, current, device);
                 if (button is not null)
                 {
                     return button;
                 }
             }
 
-            if (expectedKind is null or InputSourceKind.Axis)
+            if (device != InputCaptureDevice.KeyboardMouse && expectedKind is (null or InputSourceKind.Axis))
             {
                 InputCaptureResult? axis = TryCaptureAxis(baseline, current);
                 if (axis is not null)
@@ -162,12 +164,16 @@ public sealed class WindowsInputProvider : IInputProvider, IDisposable
         hid.Dispose();
     }
 
-    private static InputCaptureResult? TryCaptureButton(InputSnapshot baseline, InputSnapshot current)
+    internal static InputCaptureResult? TryCaptureButton(InputSnapshot baseline, InputSnapshot current, InputCaptureDevice device)
     {
         foreach (KeyValuePair<string, bool> pair in current.Buttons.OrderBy(pair => pair.Key, StringComparer.Ordinal))
         {
             bool wasPressed = baseline.Buttons.TryGetValue(pair.Key, out bool baselineValue) && baselineValue;
-            if (!wasPressed && pair.Value && TryCreateButtonSource(pair.Key, out InputSource? source, out string displayText))
+            if (!wasPressed && pair.Value &&
+                TryCreateButtonSource(pair.Key, out InputSource? source, out string displayText) &&
+                (device == InputCaptureDevice.Any || (source is JoystickButtonInputSource
+                    ? device == InputCaptureDevice.Joystick
+                    : device == InputCaptureDevice.KeyboardMouse)))
             {
                 return new InputCaptureResult(source, displayText, current.Timestamp);
             }

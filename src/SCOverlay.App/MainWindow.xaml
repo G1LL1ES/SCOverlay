@@ -1,30 +1,18 @@
 <Window x:Class="SCOverlay.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d"
         Title="SC Overlay"
-        MinHeight="560"
-        MinWidth="900"
-        Height="720"
-        Width="1180"
-        Background="#101418">
+        MinHeight="560" MinWidth="900"
+        Height="720" Width="1180"
+        Background="{DynamicResource WindowBrush}"
+        Foreground="{DynamicResource TextBrush}"
+        FontFamily="Segoe UI" FontSize="13"
+        UseLayoutRounding="True" SnapsToDevicePixels="True">
     <Window.Resources>
-        <Style x:Key="PanelScrollViewerStyle"
-               TargetType="ScrollViewer">
-            <Setter Property="VerticalScrollBarVisibility"
-                    Value="Auto" />
-            <Setter Property="HorizontalScrollBarVisibility"
-                    Value="Disabled" />
-            <Setter Property="CanContentScroll"
-                    Value="False" />
-            <Setter Property="PanningMode"
-                    Value="VerticalOnly" />
-        </Style>
+        <ResourceDictionary Source="MainWindowStyles.xaml" />
     </Window.Resources>
 
-    <Grid Margin="24">
+    <Grid Margin="24,16,24,12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -36,1158 +24,1107 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-
-            <StackPanel>
-                <TextBlock Text="SC Overlay"
-                           Foreground="#F2F6FA"
-                           FontSize="28"
-                           FontWeight="SemiBold" />
-                <TextBlock x:Name="HeaderText"
-                           Foreground="#AAB7C4"
-                           FontSize="14"
-                           Margin="0,5,0,0"
-                           TextWrapping="Wrap" />
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Border Width="34" Height="34" Background="{StaticResource SelectionBrush}"
+                        CornerRadius="8" Margin="0,0,10,0">
+                    <Grid Width="16" Height="16">
+                        <Ellipse Width="12" Height="12" Stroke="{StaticResource AccentBrush}" StrokeThickness="1.2" />
+                        <Path Data="M 8,0 V 5 M 8,11 V 16 M 0,8 H 5 M 11,8 H 16"
+                              Stroke="{StaticResource AccentBrush}" StrokeThickness="1.2" />
+                    </Grid>
+                </Border>
+                <TextBlock Text="SC Overlay" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
             </StackPanel>
 
-            <StackPanel Grid.Column="1"
-                        Margin="24,8,0,0"
-                        HorizontalAlignment="Right">
-                <TextBlock x:Name="ObsUrlText"
-                           Foreground="#C7D6E2"
-                           FontSize="12"
-                           TextAlignment="Right"
-                           TextWrapping="Wrap" />
-                <Button x:Name="CopyObsUrlButton"
-                        Content="Copy URL"
-                        MinWidth="82"
-                        Height="28"
-                        Margin="0,7,0,0"
-                        HorizontalAlignment="Right"
-                        ToolTip="Copy the OBS browser source URL"
-                        Click="CopyObsUrlButton_OnClick" />
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0" MaxWidth="320">
+                <TextBlock Text="Active profile" Style="{StaticResource FieldLabel}" />
+                <TextBlock x:Name="ProfileStatusText" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                           ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
             </StackPanel>
+            <Button x:Name="HeaderCopyObsUrlButton" Grid.Column="2" Margin="16,0,0,0"
+                    Content="Copy OBS URL" IsEnabled="False" VerticalAlignment="Center"
+                    Click="CopyObsUrlButton_OnClick">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsSelected, ElementName=SetupTab}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+            </Button>
         </Grid>
 
-        <Border Grid.Row="1"
-                x:Name="UpdateBanner"
-                Visibility="Collapsed"
-                Margin="0,12,0,0"
-                Padding="12,8"
-                Background="#1A2C24"
-                BorderBrush="#3B7D5A"
-                BorderThickness="1"
-                CornerRadius="4">
+        <Border Grid.Row="1" x:Name="UpdateBanner" Visibility="Collapsed"
+                Style="{StaticResource PanelStyle}" Margin="0,12,0,0" Padding="12,8"
+                Background="{StaticResource SelectionBrush}">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock x:Name="UpdateBannerText"
-                           Foreground="#D7F2E3"
-                           VerticalAlignment="Center"
-                           TextWrapping="Wrap" />
-                <Button Grid.Column="1"
-                        Content="View Release"
-                        Height="28"
-                        MinWidth="98"
-                        Margin="16,0,8,0"
+                <TextBlock x:Name="UpdateBannerText" VerticalAlignment="Center" TextWrapping="Wrap"
+                           AutomationProperties.LiveSetting="Polite" />
+                <Button Grid.Column="1" Content="View release" Margin="12,0,8,0"
                         Click="ViewReleaseButton_OnClick" />
-                <Button Grid.Column="2"
-                        Content="X"
-                        Height="28"
-                        Width="30"
-                        ToolTip="Dismiss this update"
-                        Click="DismissUpdateButton_OnClick" />
+                <Button Grid.Column="2" Content="Dismiss" Click="DismissUpdateButton_OnClick" />
             </Grid>
         </Border>
 
-        <TabControl Grid.Row="2"
-                    Margin="0,14,0,0"
-                    Background="#161D24"
-                    BorderBrush="#2A3440"
-                    Foreground="#F2F6FA">
-            <TabItem Header="Setup">
-                <Grid Margin="18">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="2*" />
-                        <ColumnDefinition Width="18" />
-                        <ColumnDefinition Width="3*" />
-                    </Grid.ColumnDefinitions>
-
-                    <Border BorderBrush="#26313C"
-                            BorderThickness="1"
-                            Background="#111820"
-                            CornerRadius="4"
-                            Padding="16">
-                        <ScrollViewer Style="{StaticResource PanelScrollViewerStyle}">
-                            <StackPanel>
-                            <TextBlock Text="Profiles"
-                                       Foreground="#F2F6FA"
-                                       FontSize="16"
-                                       FontWeight="SemiBold" />
-                            <TextBlock Text="Active profile"
-                                       Foreground="#9FB0BE"
-                                       FontSize="12"
-                                       Margin="0,14,0,5" />
-                            <ComboBox x:Name="ProfileComboBox"
-                                      MinHeight="30"
-                                      DisplayMemberPath="Name"
-                                      SelectionChanged="ProfileComboBox_OnSelectionChanged" />
-
-                            <Grid Margin="0,16,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="10" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBox x:Name="NewProfileNameTextBox"
-                                         MinHeight="30"
-                                         VerticalContentAlignment="Center" />
-                                <Button Grid.Column="2"
-                                        Content="New Copy"
-                                        MinWidth="94"
-                                        Height="30"
-                                        Click="NewProfileButton_OnClick" />
-                            </Grid>
-
-                            <WrapPanel Margin="0,14,0,0">
-                                <Button Content="Save"
-                                        MinWidth="76"
-                                        Height="30"
-                                        Margin="0,0,8,8"
-                                        Click="SaveProfileButton_OnClick" />
-                                <Button Content="Import"
-                                        MinWidth="76"
-                                        Height="30"
-                                        Margin="0,0,8,8"
-                                        Click="ImportProfileButton_OnClick" />
-                                <Button Content="Export"
-                                        MinWidth="76"
-                                        Height="30"
-                                        Margin="0,0,8,8"
-                                        Click="ExportProfileButton_OnClick" />
-                                <Button Content="Refresh Devices"
-                                        MinWidth="116"
-                                        Height="30"
-                                        Margin="0,0,8,8"
-                                        Click="RefreshDevicesButton_OnClick" />
-                            </WrapPanel>
-
-                            <TextBlock x:Name="ProfileStatusText"
-                                       Foreground="#D5E1EA"
-                                       FontSize="12"
-                                       Margin="0,12,0,0"
-                                       TextWrapping="Wrap" />
-
-                            <TextBlock Text="Desktop overlay"
-                                       Foreground="#F2F6FA"
-                                       FontSize="16"
-                                       FontWeight="SemiBold"
-                                       Margin="0,24,0,0" />
-                            <WrapPanel Margin="0,12,0,0">
-                                <CheckBox x:Name="DesktopOverlayVisibleCheckBox"
-                                          Content="Show"
-                                          Foreground="#D5E1EA"
-                                          Margin="0,0,16,8"
-                                          Checked="DesktopOverlayVisibleCheckBox_OnChanged"
-                                          Unchecked="DesktopOverlayVisibleCheckBox_OnChanged" />
-                                <CheckBox x:Name="DesktopOverlayLockedCheckBox"
-                                          Content="Locked"
-                                          Foreground="#D5E1EA"
-                                          Margin="0,0,16,8"
-                                          Checked="DesktopOverlayLockedCheckBox_OnChanged"
-                                          Unchecked="DesktopOverlayLockedCheckBox_OnChanged" />
-                                <CheckBox x:Name="DesktopOverlayClickThroughCheckBox"
-                                          Content="Click-through"
-                                          Foreground="#D5E1EA"
-                                          Margin="0,0,16,8"
-                                          Checked="DesktopOverlayClickThroughCheckBox_OnChanged"
-                                          Unchecked="DesktopOverlayClickThroughCheckBox_OnChanged" />
-                            </WrapPanel>
-                            <WrapPanel Margin="0,6,0,0">
-                                <Button Content="Reset Position"
-                                        MinWidth="116"
-                                        Height="30"
-                                        Margin="0,0,8,8"
-                                        Click="ResetDesktopOverlayButton_OnClick" />
-                            </WrapPanel>
-                            <TextBlock x:Name="DesktopOverlayStatusText"
-                                       Foreground="#9FB0BE"
-                                       FontSize="12"
-                                       Margin="0,8,0,0"
-                                       TextWrapping="Wrap" />
-
-                            <TextBlock Text="Star Citizen axis response"
-                                       Foreground="#F2F6FA"
-                                       FontSize="16"
-                                       FontWeight="SemiBold"
-                                       Margin="0,24,0,0" />
-                            <CheckBox x:Name="StarCitizenAxisTranslationCheckBox"
-                                      Content="Match Star Citizen deadzone and saturation"
-                                      Foreground="#D5E1EA"
-                                      Margin="0,12,0,8"
-                                      Checked="StarCitizenAxisTranslationCheckBox_OnChanged"
-                                      Unchecked="StarCitizenAxisTranslationCheckBox_OnChanged" />
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="8" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBox x:Name="StarCitizenActionMapsPathTextBox"
-                                         MinHeight="30"
-                                         VerticalContentAlignment="Center"
-                                         ToolTip="Path to the active actionmaps.xml"
-                                         LostFocus="StarCitizenActionMapsPathTextBox_OnLostFocus" />
-                                <Button Grid.Column="2"
-                                        Content="Browse"
-                                        MinWidth="72"
-                                        Height="30"
-                                        Click="BrowseStarCitizenActionMapsButton_OnClick" />
-                            </Grid>
-                            <TextBlock x:Name="StarCitizenAxisTranslationStatusText"
-                                       Foreground="#9FB0BE"
-                                       FontSize="12"
-                                       Margin="0,8,0,0"
-                                       TextWrapping="Wrap" />
-
-                            <TextBlock Text="Support"
-                                       Foreground="#F2F6FA"
-                                       FontSize="16"
-                                       FontWeight="SemiBold"
-                                       Margin="0,24,0,0" />
-                            <WrapPanel Margin="0,12,0,0">
-                                <Button Content="Open Logs Folder"
-                                        MinWidth="126"
-                                        Height="30"
-                                        Margin="0,0,8,8"
-                                        Click="OpenLogsFolderButton_OnClick" />
-                                <Button Content="Export Diagnostics"
-                                        MinWidth="132"
-                                        Height="30"
-                                        Margin="0,0,8,8"
-                                        Click="ExportDiagnosticsButton_OnClick" />
-                            </WrapPanel>
-                            <WrapPanel Margin="0,4,0,0">
-                                <CheckBox x:Name="AutomaticUpdateChecksCheckBox"
-                                          Content="Check automatically"
-                                          Foreground="#D5E1EA"
-                                          VerticalAlignment="Center"
-                                          Margin="0,0,16,8"
-                                          Checked="AutomaticUpdateChecksCheckBox_OnChanged"
-                                          Unchecked="AutomaticUpdateChecksCheckBox_OnChanged" />
-                                <Button x:Name="CheckForUpdatesButton"
-                                        Content="Check for Updates"
-                                        MinWidth="128"
-                                        Height="30"
-                                        Margin="0,0,8,8"
-                                        Click="CheckForUpdatesButton_OnClick" />
-                            </WrapPanel>
-                            <TextBlock x:Name="UpdateStatusText"
-                                       Foreground="#9FB0BE"
-                                       FontSize="12"
-                                       Margin="0,4,0,0"
-                                       TextWrapping="Wrap" />
-                            </StackPanel>
-                        </ScrollViewer>
-                    </Border>
-
-                    <Border Grid.Column="2"
-                            BorderBrush="#26313C"
-                            BorderThickness="1"
-                            Background="#111820"
-                            CornerRadius="4"
-                            Padding="16">
+        <TabControl x:Name="MainTabs" Grid.Row="2" Margin="0,12,0,0" Style="{StaticResource MainTabsStyle}">
+            <TabItem x:Name="SetupTab" Header="Setup">
+                <ScrollViewer Style="{StaticResource PanelScrollViewerStyle}">
+                    <StackPanel Margin="0,14,8,10">
+                        <TextBlock Text="Setup" Style="{StaticResource PageHeading}" Margin="0,0,0,12" />
                         <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="*" />
-                            </Grid.RowDefinitions>
-
-                            <TextBlock Text="Devices"
-                                       Foreground="#F2F6FA"
-                                       FontSize="16"
-                                       FontWeight="SemiBold" />
-                            <TextBlock Grid.Row="1"
-                                       Text="Use this list to confirm the app sees your keyboard, mouse, and HID devices before capturing binds."
-                                       Foreground="#9FB0BE"
-                                       FontSize="12"
-                                       Margin="0,8,0,10"
-                                       TextWrapping="Wrap" />
-                            <ScrollViewer Grid.Row="2"
-                                          VerticalScrollBarVisibility="Auto">
-                                <TextBlock x:Name="DevicesText"
-                                           Foreground="#D5E1EA"
-                                           FontFamily="Consolas"
-                                           FontSize="12"
-                                           TextWrapping="Wrap" />
-                            </ScrollViewer>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="14" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Style="{StaticResource PanelStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="OBS browser source" Style="{StaticResource SectionHeading}" />
+                                    <TextBlock x:Name="ObsStatusText" Style="{StaticResource SecondaryText}"
+                                               Margin="0,4,0,12" AutomationProperties.LiveSetting="Polite" />
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox x:Name="ObsUrlText" IsReadOnly="True" FontFamily="Consolas"
+                                                 AutomationProperties.Name="OBS browser source URL" Margin="0,0,8,0">
+                                            <TextBox.Style>
+                                                <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+                                                    <Style.Triggers>
+                                                        <Trigger Property="Text" Value="">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                        </Trigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBox.Style>
+                                        </TextBox>
+                                        <Button x:Name="CopyObsUrlButton" Grid.Column="1"
+                                                Content="Copy URL" IsEnabled="False"
+                                                Style="{StaticResource PrimaryButton}"
+                                                AutomationProperties.Name="Copy OBS browser source URL"
+                                                Click="CopyObsUrlButton_OnClick" />
+                                    </Grid>
+                                    <TextBlock x:Name="ObsCopyStatusText" Style="{StaticResource StatusMessage}"
+                                               Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite" />
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="2" Style="{StaticResource PanelStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="Desktop overlay" Style="{StaticResource SectionHeading}" />
+                                    <TextBlock x:Name="DesktopOverlayStatusText" Style="{StaticResource SecondaryText}"
+                                               Margin="0,4,0,10" AutomationProperties.LiveSetting="Polite" />
+                                    <CheckBox x:Name="DesktopOverlayVisibleCheckBox" Content="Show overlay" Margin="0,0,0,8"
+                                              Checked="DesktopOverlayVisibleCheckBox_OnChanged"
+                                              Unchecked="DesktopOverlayVisibleCheckBox_OnChanged" />
+                                    <WrapPanel>
+                                        <CheckBox x:Name="DesktopOverlayLockedCheckBox" Content="Lock position"
+                                                  Margin="0,0,12,6" Checked="DesktopOverlayLockedCheckBox_OnChanged"
+                                                  Unchecked="DesktopOverlayLockedCheckBox_OnChanged" />
+                                        <CheckBox x:Name="DesktopOverlayClickThroughCheckBox" Content="Click-through"
+                                                  Margin="0,0,0,6" Checked="DesktopOverlayClickThroughCheckBox_OnChanged"
+                                                  Unchecked="DesktopOverlayClickThroughCheckBox_OnChanged" />
+                                    </WrapPanel>
+                                    <Button Content="Reset position" Margin="0,2,0,0" HorizontalAlignment="Left"
+                                            Click="ResetDesktopOverlayButton_OnClick" />
+                                </StackPanel>
+                            </Border>
                         </Grid>
-                    </Border>
-                </Grid>
+
+                        <Grid Margin="0,14,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="14" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Style="{StaticResource PanelStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="Profiles" Style="{StaticResource SectionHeading}" />
+                                    <TextBlock x:Name="ActiveProfileLabel" Text="Active profile"
+                                               Style="{StaticResource FieldLabel}" Margin="0,8,0,4" />
+                                    <ComboBox x:Name="ProfileComboBox" Style="{StaticResource PickerStyle}"
+                                              DisplayMemberPath="Name"
+                                              AutomationProperties.LabeledBy="{Binding ElementName=ActiveProfileLabel}"
+                                              ToolTip="{Binding SelectedItem.Name, RelativeSource={RelativeSource Self}}"
+                                              SelectionChanged="ProfileComboBox_OnSelectionChanged" />
+                                    <TextBlock x:Name="NewProfileNameLabel" Text="Name for profile copy"
+                                               Style="{StaticResource FieldLabel}" Margin="0,12,0,4" />
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox x:Name="NewProfileNameTextBox" Margin="0,0,8,0"
+                                                 AutomationProperties.LabeledBy="{Binding ElementName=NewProfileNameLabel}" />
+                                        <Button Grid.Column="1" Content="New copy" Click="NewProfileButton_OnClick" />
+                                    </Grid>
+                                    <WrapPanel Margin="0,12,0,0">
+                                        <Button Content="Save profile" Margin="0,0,8,4" Click="SaveProfileButton_OnClick" />
+                                        <Button Content="Import" Margin="0,0,8,4" AutomationProperties.Name="Import profile"
+                                                Click="ImportProfileButton_OnClick" />
+                                        <Button Content="Export" Margin="0,0,0,4" AutomationProperties.Name="Export profile"
+                                                Click="ExportProfileButton_OnClick" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="2" Style="{StaticResource PanelStyle}">
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,10">
+                                        <Button DockPanel.Dock="Right" Content="Refresh devices" Margin="8,0,0,0"
+                                                Click="RefreshDevicesButton_OnClick" />
+                                        <TextBlock Text="Detected devices" Style="{StaticResource SectionHeading}"
+                                                   VerticalAlignment="Center" />
+                                    </DockPanel>
+                                    <ScrollViewer Style="{StaticResource PanelScrollViewerStyle}" MaxHeight="160"
+                                                  AutomationProperties.Name="Detected device details">
+                                        <TextBlock x:Name="DevicesText" FontFamily="Consolas" TextWrapping="Wrap" />
+                                    </ScrollViewer>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <Border Style="{StaticResource PanelStyle}" Margin="0,14,0,0">
+                            <StackPanel>
+                                <TextBlock Text="Star Citizen axis response" Style="{StaticResource SectionHeading}" />
+                                <CheckBox x:Name="StarCitizenAxisTranslationCheckBox"
+                                          Content="Match Star Citizen deadzone and saturation" Margin="0,10,0,8"
+                                          Checked="StarCitizenAxisTranslationCheckBox_OnChanged"
+                                          Unchecked="StarCitizenAxisTranslationCheckBox_OnChanged" />
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="StarCitizenActionMapsPathTextBox" Margin="0,0,8,0"
+                                             AutomationProperties.Name="Path to the active actionmaps.xml"
+                                             ToolTip="Path to the active actionmaps.xml"
+                                             LostFocus="StarCitizenActionMapsPathTextBox_OnLostFocus" />
+                                    <Button Grid.Column="1" Content="Browse"
+                                            AutomationProperties.Name="Browse for Star Citizen actionmaps.xml"
+                                            Click="BrowseStarCitizenActionMapsButton_OnClick" />
+                                </Grid>
+                                <TextBlock x:Name="StarCitizenAxisTranslationStatusText"
+                                           Style="{StaticResource SecondaryText}" Margin="0,8,0,0" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource PanelStyle}" Margin="0,14,0,0">
+                            <StackPanel>
+                                <TextBlock Text="Support" Style="{StaticResource SectionHeading}" />
+                                <WrapPanel Margin="0,10,0,0">
+                                    <Button Content="Open logs folder" Margin="0,0,8,4" Click="OpenLogsFolderButton_OnClick" />
+                                    <Button Content="Export diagnostics" Margin="0,0,8,4" Click="ExportDiagnosticsButton_OnClick" />
+                                    <Button x:Name="CheckForUpdatesButton" Content="Check for updates" Margin="0,0,12,4"
+                                            Click="CheckForUpdatesButton_OnClick" />
+                                    <CheckBox x:Name="AutomaticUpdateChecksCheckBox" Content="Check for updates automatically"
+                                              VerticalAlignment="Center" Margin="0,0,0,4"
+                                              Checked="AutomaticUpdateChecksCheckBox_OnChanged"
+                                              Unchecked="AutomaticUpdateChecksCheckBox_OnChanged" />
+                                </WrapPanel>
+                                <TextBlock x:Name="UpdateStatusText" Style="{StaticResource SecondaryText}" Margin="0,6,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
             </TabItem>
 
+
             <TabItem Header="Bindings">
-                <Grid Margin="18">
+                <Grid Margin="0,14,0,0">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
-                        <RowDefinition Height="18" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
-                    <Border BorderBrush="#26313C"
-                            BorderThickness="1"
-                            Background="#111820"
-                            CornerRadius="4"
-                            Padding="16">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="2*" />
-                                <ColumnDefinition Width="14" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="14" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,0,12">
+                        <TextBlock Text="Bindings" Style="{StaticResource PageHeading}" />
+                        <TextBlock Text="Select an existing binding to change it, or choose Bind to add an input."
+                                   Style="{StaticResource SecondaryText}" Margin="0,4,0,0" />
+                        <TextBlock x:Name="BindingStatusText" Style="{StaticResource StatusMessage}" Margin="0,4,0,0"
+                                   AutomationProperties.LiveSetting="Polite" />
+                    </StackPanel>
 
-                            <StackPanel>
-                            <TextBlock Text="Action"
-                                           Foreground="#F2F6FA"
-                                           FontSize="14"
-                                           FontWeight="SemiBold" />
-                                <ComboBox x:Name="BindingSourceComboBox"
-                                          MinHeight="30"
-                                          Margin="0,8,0,0"
-                                          DisplayMemberPath="DisplayName"
-                                          SelectionChanged="BindingSourceComboBox_OnSelectionChanged" />
-                            </StackPanel>
+                    <DataGrid x:Name="InputSourcesGrid"
+                              Grid.Row="1"
+                              Unloaded="BindingsGrid_OnUnloaded"
+                              AutoGenerateColumns="False"
+                              CanUserAddRows="False"
+                              CanUserDeleteRows="False"
+                              CanUserReorderColumns="False"
+                              CanUserSortColumns="False"
+                              IsReadOnly="True"
+                              AutomationProperties.Name="Input bindings"
+                              HeadersVisibility="Column"
+                              SelectionMode="Single"
+                              SelectionUnit="Cell"
+                              GridLinesVisibility="Horizontal"
+                              HorizontalGridLinesBrush="{StaticResource BorderBrush}"
+                              Background="{StaticResource SurfaceBrush}"
+                              Foreground="{StaticResource TextBrush}"
+                              RowBackground="{StaticResource SurfaceBrush}"
+                              AlternatingRowBackground="{StaticResource FieldBrush}"
+                              BorderBrush="{StaticResource BorderBrush}">
+                        <DataGrid.Resources>
+                            <BooleanToVisibilityConverter x:Key="BindingVisibility" />
+                            <Style TargetType="DataGridColumnHeader">
+                                <Setter Property="Background" Value="{StaticResource RaisedBrush}" />
+                                <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+                                <Setter Property="Padding" Value="10,8" />
+                            </Style>
+                            <Style TargetType="DataGridCell">
+                                <Setter Property="Padding" Value="8,4" />
+                                <Setter Property="BorderThickness" Value="0" />
+                                <Style.Triggers>
+                                    <Trigger Property="IsSelected" Value="True">
+                                        <Setter Property="Background" Value="{StaticResource SelectionBrush}" />
+                                    </Trigger>
+                                    <Trigger Property="IsKeyboardFocused" Value="True">
+                                        <Setter Property="BorderThickness" Value="1" />
+                                        <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                            <Style x:Key="BindingButtonStyle" TargetType="Button"
+                                   BasedOn="{StaticResource {x:Type Button}}">
+                                <Setter Property="Margin" Value="0,2,6,2" />
+                                <Setter Property="Padding" Value="8,3" />
+                                <Setter Property="MinHeight" Value="26" />
+                            </Style>
+                            <Style x:Key="BindingEditStyle" TargetType="Button" BasedOn="{StaticResource BindingButtonStyle}">
+                                <Setter Property="Background" Value="{StaticResource SelectionBrush}" />
+                                <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+                            </Style>
+                            <Style x:Key="BindingRemoveStyle" TargetType="Button" BasedOn="{StaticResource BindingButtonStyle}">
+                                <Setter Property="Background" Value="Transparent" />
+                                <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+                            </Style>
+                            <DataTemplate x:Key="BindingCellTemplate">
+                                <StackPanel Margin="8,4,2,4">
+                                    <ItemsControl ItemsSource="{Binding Inputs}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Button Content="{Binding Label}"
+                                                            Style="{StaticResource BindingEditStyle}"
+                                                            HorizontalAlignment="Left"
+                                                            ToolTip="{Binding RebindLabel}"
+                                                            AutomationProperties.Name="{Binding RebindLabel}"
+                                                            Tag="{Binding Capture}"
+                                                            Click="CaptureBinding_OnClick">
+                                                        <Button.ContentTemplate>
+                                                            <DataTemplate>
+                                                                <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis" />
+                                                            </DataTemplate>
+                                                        </Button.ContentTemplate>
+                                                    </Button>
+                                                    <CheckBox Grid.Column="1"
+                                                              Content="Invert"
+                                                              Foreground="{StaticResource TextBrush}"
+                                                              IsChecked="{Binding IsInverted, Mode=OneWay}"
+                                                              Visibility="{Binding CanInvert, Converter={StaticResource BindingVisibility}}"
+                                                              AutomationProperties.Name="{Binding InvertLabel}"
+                                                              VerticalAlignment="Center"
+                                                              Margin="0,0,8,0"
+                                                              Click="InvertBinding_OnClick" />
+                                                    <Button Grid.Column="2"
+                                                            Content="Remove"
+                                                            Style="{StaticResource BindingRemoveStyle}"
+                                                            Visibility="{Binding CanRemove, Converter={StaticResource BindingVisibility}}"
+                                                            ToolTip="{Binding RemoveLabel}"
+                                                            AutomationProperties.Name="{Binding RemoveLabel}"
+                                                            Click="RemoveBinding_OnClick" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <ItemsControl ItemsSource="{Binding KeyPairs}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Button Content="{Binding Label}"
+                                                        Style="{StaticResource BindingRemoveStyle}"
+                                                        HorizontalAlignment="Left"
+                                                        ToolTip="{Binding Description}"
+                                                        AutomationProperties.Name="{Binding Description}"
+                                                        Click="RemoveButtonPair_OnClick" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <ItemsControl ItemsSource="{Binding AddButtons}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Button Content="{Binding Label}"
+                                                        Style="{StaticResource BindingButtonStyle}"
+                                                        ToolTip="{Binding Prompt}"
+                                                        AutomationProperties.Name="{Binding Prompt}"
+                                                        Tag="{Binding}"
+                                                        Click="CaptureBinding_OnClick" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGrid.Resources>
 
-                            <StackPanel Grid.Column="2">
-                            <TextBlock Text="Current input"
-                                           Foreground="#F2F6FA"
-                                           FontSize="14"
-                                           FontWeight="SemiBold" />
-                                <TextBlock x:Name="SelectedBindingText"
-                                           Foreground="#D5E1EA"
-                                           FontFamily="Consolas"
-                                           FontSize="12"
-                                           Margin="0,11,0,0"
-                                           TextWrapping="Wrap" />
-                                <TextBlock Text="Physical binding"
-                                           Foreground="#9FB0BE"
-                                           FontSize="12"
-                                           Margin="0,12,0,5" />
-                                <ComboBox x:Name="BindingDetailComboBox"
-                                          MinHeight="30"
-                                          DisplayMemberPath="DisplayName"
-                                          SelectionChanged="BindingDetailComboBox_OnSelectionChanged" />
-                                <CheckBox x:Name="BindingInvertAxisCheckBox"
-                                          Content="Invert controller axis"
-                                          Foreground="#D5E1EA"
-                                          Margin="0,10,0,0"
-                                          Visibility="Collapsed"
-                                          Checked="BindingInvertAxisCheckBox_OnChanged"
-                                          Unchecked="BindingInvertAxisCheckBox_OnChanged" />
-                            </StackPanel>
-
-                            <StackPanel Grid.Column="4"
-                                        Margin="0,22,0,0">
-                                <Button x:Name="CaptureSelectedBindingButton"
-                                        Content="Capture"
-                                        Width="112"
-                                        Height="32"
-                                        Click="CaptureSelectedBindingButton_OnClick" />
-                                <Button x:Name="RemoveSelectedBindingButton"
-                                        Content="Remove"
-                                        Width="112"
-                                        Height="32"
-                                        Margin="0,8,0,0"
-                                        Click="RemoveSelectedBindingButton_OnClick" />
-                            </StackPanel>
-                        </Grid>
-                    </Border>
-
-                    <Border Grid.Row="2"
-                            BorderBrush="#26313C"
-                            BorderThickness="1"
-                            Background="#111820"
-                            CornerRadius="4"
-                            Padding="16">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="*" />
-                            </Grid.RowDefinitions>
-                            <TextBlock Text="Action bindings"
-                                       Foreground="#F2F6FA"
-                                       FontSize="16"
-                                       FontWeight="SemiBold" />
-                            <DataGrid Grid.Row="1"
-                                      x:Name="InputSourcesGrid"
-                                      Margin="0,12,0,0"
-                                      AutoGenerateColumns="False"
-                                      CanUserAddRows="False"
-                                      CanUserDeleteRows="False"
-                                      IsReadOnly="True"
-                                      HeadersVisibility="Column"
-                                      GridLinesVisibility="Horizontal"
-                                      Background="#111820"
-                                      Foreground="#F2F6FA"
-                                      RowBackground="#111820"
-                                      AlternatingRowBackground="#151E27"
-                                      BorderBrush="#26313C">
-                                <DataGrid.Columns>
-                                    <DataGridTextColumn Header="Name"
-                                                        Binding="{Binding DisplayName}"
-                                                        Width="2*" />
-                                    <DataGridTextColumn Header="Kind"
-                                                        Binding="{Binding Kind}"
-                                                        Width="*" />
-                                    <DataGridTextColumn Header="Binding"
-                                                        Binding="{Binding BindingText}"
-                                                        Width="3*" />
-                                </DataGrid.Columns>
-                            </DataGrid>
-                        </Grid>
-                    </Border>
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="Action" Width="1.15*" MinWidth="125">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="10,7" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding Status}" Style="{StaticResource StatusMessage}"
+                                                       Margin="0,3,0,0" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="Joystick" Width="2*" MinWidth="230">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <ContentControl Content="{Binding Joystick}"
+                                                        ContentTemplate="{StaticResource BindingCellTemplate}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="Keyboard / Mouse" Width="2*" MinWidth="210">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <ContentControl Content="{Binding KeyboardMouse}"
+                                                        ContentTemplate="{StaticResource BindingCellTemplate}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
                 </Grid>
             </TabItem>
 
             <TabItem Header="Appearance">
-                <Grid Margin="18">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="2*" />
-                        <ColumnDefinition Width="18" />
-                        <ColumnDefinition Width="3*" />
-                    </Grid.ColumnDefinitions>
+                <DockPanel Margin="0,14,0,0">
+                    <TextBlock DockPanel.Dock="Top" Text="Appearance" Style="{StaticResource PageHeading}" Margin="0,0,0,12" />
+                    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0"
+                                KeyboardNavigation.TabIndex="1" KeyboardNavigation.TabNavigation="Local">
+                        <Button Content="Reset" MinWidth="76" Margin="0,0,8,0" Click="ResetAppearanceButton_OnClick" />
+                        <Button Content="Apply" MinWidth="76" Style="{StaticResource PrimaryButton}"
+                                Click="ApplyAppearanceButton_OnClick" />
+                    </StackPanel>
+                    <Grid KeyboardNavigation.TabIndex="0" KeyboardNavigation.TabNavigation="Local">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="2*" />
+                            <ColumnDefinition Width="18" />
+                            <ColumnDefinition Width="3*" />
+                        </Grid.ColumnDefinitions>
 
-                    <Border BorderBrush="#26313C"
-                            BorderThickness="1"
-                            Background="#111820"
-                            CornerRadius="4"
-                            Padding="16">
-                        <ScrollViewer Style="{StaticResource PanelScrollViewerStyle}">
-                            <StackPanel>
-                            <TextBlock Text="HUD style"
-                                       Foreground="#F2F6FA"
-                                       FontSize="16"
-                                       FontWeight="SemiBold" />
-                            <TextBlock Text="Preset"
-                                       Foreground="#9FB0BE"
-                                       FontSize="12"
-                                       Margin="0,14,0,5" />
-                            <ComboBox x:Name="AppearancePresetComboBox"
-                                      MinHeight="30"
-                                      DisplayMemberPath="Name"
-                                      SelectionChanged="AppearancePresetComboBox_OnSelectionChanged" />
+                        <Border Style="{StaticResource PanelStyle}">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Top" Text="Preset and colors"
+                                           Style="{StaticResource SectionHeading}" />
+                                <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+                                    <TextBlock Text="Text preview" Style="{StaticResource FieldLabel}" Margin="0,0,0,5" />
+                                    <Border x:Name="AppearancePreviewBackplate"
+                                            Background="Transparent"
+                                            HorizontalAlignment="Left"
+                                            CornerRadius="5">
+                                        <TextBlock x:Name="AppearancePreviewText"
+                                                   Foreground="{StaticResource TextBrush}"
+                                                   FontSize="13"
+                                                   FontWeight="SemiBold"
+                                                   Text="BOOST  BRAKE" />
+                                    </Border>
+                                </StackPanel>
+                                <ScrollViewer Style="{StaticResource PanelScrollViewerStyle}">
+                                    <StackPanel>
+                                        <TextBlock Text="Preset"
+                                                   Style="{StaticResource FieldLabel}"
+                                                   Margin="0,8,0,4" />
+                                        <ComboBox x:Name="AppearancePresetComboBox" AutomationProperties.Name="Appearance preset" Style="{StaticResource PickerStyle}"
+                                                  DisplayMemberPath="Name"
+                                                  SelectionChanged="AppearancePresetComboBox_OnSelectionChanged" />
 
-                            <TextBlock Text="Input primary color"
-                                       Foreground="#9FB0BE"
-                                       FontSize="12"
-                                       Margin="0,16,0,5" />
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="32" />
-                                    <ColumnDefinition Width="8" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="8" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <Border x:Name="AppearanceRingColorSwatch"
-                                        Width="32"
-                                        Height="30"
-                                        BorderBrush="#405060"
-                                        BorderThickness="1"
-                                        CornerRadius="3" />
-                                <TextBox Grid.Column="2"
-                                         x:Name="AppearanceRingColorTextBox"
-                                         MinHeight="30"
-                                         VerticalContentAlignment="Center"
-                                         FontFamily="Consolas"
-                                         TextChanged="AppearanceColorTextBox_OnTextChanged" />
-                                <Button Grid.Column="4"
-                                        Content="Pick"
-                                        MinWidth="56"
-                                        Height="30"
-                                        Click="PickPrimaryColorButton_OnClick" />
-                            </Grid>
+                                        <TextBlock Text="Input primary color"
+                                                   Style="{StaticResource FieldLabel}"
+                                                   Margin="0,8,0,4" />
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="32" />
+                                                <ColumnDefinition Width="8" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="8" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border x:Name="AppearanceRingColorSwatch"
+                                                    Width="32"
+                                                    Height="30"
+                                                    BorderBrush="{StaticResource ControlBorderBrush}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="3" />
+                                            <TextBox Grid.Column="2"
+                                                     x:Name="AppearanceRingColorTextBox"
+                                                     AutomationProperties.Name="Input primary color"
+                                                     MinHeight="30"
+                                                     VerticalContentAlignment="Center"
+                                                     FontFamily="Consolas"
+                                                     TextChanged="AppearanceColorTextBox_OnTextChanged" />
+                                            <Button Grid.Column="4"
+                                                    Content="Pick"
+                                                    MinWidth="56"
+                                                    Height="30"
+                                                    AutomationProperties.Name="Pick input primary color"
+                                                    Click="PickPrimaryColorButton_OnClick" />
+                                        </Grid>
 
-                            <TextBlock Text="Input active color"
-                                       Foreground="#9FB0BE"
-                                       FontSize="12"
-                                       Margin="0,12,0,5" />
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="32" />
-                                    <ColumnDefinition Width="8" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="8" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <Border x:Name="AppearanceActiveColorSwatch"
-                                        Width="32"
-                                        Height="30"
-                                        BorderBrush="#405060"
-                                        BorderThickness="1"
-                                        CornerRadius="3" />
-                                <TextBox Grid.Column="2"
-                                         x:Name="AppearanceActiveColorTextBox"
-                                         MinHeight="30"
-                                         VerticalContentAlignment="Center"
-                                         FontFamily="Consolas"
-                                         TextChanged="AppearanceColorTextBox_OnTextChanged" />
-                                <Button Grid.Column="4"
-                                        Content="Pick"
-                                        MinWidth="56"
-                                        Height="30"
-                                        Click="PickActiveColorButton_OnClick" />
-                            </Grid>
+                                        <TextBlock Text="Input active color"
+                                                   Style="{StaticResource FieldLabel}"
+                                                   Margin="0,8,0,4" />
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="32" />
+                                                <ColumnDefinition Width="8" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="8" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border x:Name="AppearanceActiveColorSwatch"
+                                                    Width="32"
+                                                    Height="30"
+                                                    BorderBrush="{StaticResource ControlBorderBrush}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="3" />
+                                            <TextBox Grid.Column="2"
+                                                     x:Name="AppearanceActiveColorTextBox"
+                                                     AutomationProperties.Name="Input active color"
+                                                     MinHeight="30"
+                                                     VerticalContentAlignment="Center"
+                                                     FontFamily="Consolas"
+                                                     TextChanged="AppearanceColorTextBox_OnTextChanged" />
+                                            <Button Grid.Column="4"
+                                                    Content="Pick"
+                                                    MinWidth="56"
+                                                    Height="30"
+                                                    AutomationProperties.Name="Pick input active color"
+                                                    Click="PickActiveColorButton_OnClick" />
+                                        </Grid>
 
-                            <TextBlock Text="Frame primary color"
-                                       Foreground="#9FB0BE"
-                                       FontSize="12"
-                                       Margin="0,12,0,5" />
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="32" />
-                                    <ColumnDefinition Width="8" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="8" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <Border x:Name="AppearanceFrameColorSwatch"
-                                        Width="32"
-                                        Height="30"
-                                        BorderBrush="#405060"
-                                        BorderThickness="1"
-                                        CornerRadius="3" />
-                                <TextBox Grid.Column="2"
-                                         x:Name="AppearanceFrameColorTextBox"
-                                         MinHeight="30"
-                                         VerticalContentAlignment="Center"
-                                         FontFamily="Consolas"
-                                         TextChanged="AppearanceColorTextBox_OnTextChanged" />
-                                <Button Grid.Column="4"
-                                        Content="Pick"
-                                        MinWidth="56"
-                                        Height="30"
-                                        Click="PickFramePrimaryColorButton_OnClick" />
-                            </Grid>
+                                        <TextBlock Text="Frame primary color"
+                                                   Style="{StaticResource FieldLabel}"
+                                                   Margin="0,8,0,4" />
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="32" />
+                                                <ColumnDefinition Width="8" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="8" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border x:Name="AppearanceFrameColorSwatch"
+                                                    Width="32"
+                                                    Height="30"
+                                                    BorderBrush="{StaticResource ControlBorderBrush}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="3" />
+                                            <TextBox Grid.Column="2"
+                                                     x:Name="AppearanceFrameColorTextBox"
+                                                     AutomationProperties.Name="Frame primary color"
+                                                     MinHeight="30"
+                                                     VerticalContentAlignment="Center"
+                                                     FontFamily="Consolas"
+                                                     TextChanged="AppearanceColorTextBox_OnTextChanged" />
+                                            <Button Grid.Column="4"
+                                                    Content="Pick"
+                                                    MinWidth="56"
+                                                    Height="30"
+                                                    AutomationProperties.Name="Pick frame primary color"
+                                                    Click="PickFramePrimaryColorButton_OnClick" />
+                                        </Grid>
 
-                            <TextBlock Text="Frame active color"
-                                       Foreground="#9FB0BE"
-                                       FontSize="12"
-                                       Margin="0,12,0,5" />
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="32" />
-                                    <ColumnDefinition Width="8" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="8" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <Border x:Name="AppearanceFrameActiveColorSwatch"
-                                        Width="32"
-                                        Height="30"
-                                        BorderBrush="#405060"
-                                        BorderThickness="1"
-                                        CornerRadius="3" />
-                                <TextBox Grid.Column="2"
-                                         x:Name="AppearanceFrameActiveColorTextBox"
-                                         MinHeight="30"
-                                         VerticalContentAlignment="Center"
-                                         FontFamily="Consolas"
-                                         TextChanged="AppearanceColorTextBox_OnTextChanged" />
-                                <Button Grid.Column="4"
-                                        Content="Pick"
-                                        MinWidth="56"
-                                        Height="30"
-                                        Click="PickFrameActiveColorButton_OnClick" />
-                            </Grid>
+                                        <TextBlock Text="Frame active color"
+                                                   Style="{StaticResource FieldLabel}"
+                                                   Margin="0,8,0,4" />
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="32" />
+                                                <ColumnDefinition Width="8" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="8" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border x:Name="AppearanceFrameActiveColorSwatch"
+                                                    Width="32"
+                                                    Height="30"
+                                                    BorderBrush="{StaticResource ControlBorderBrush}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="3" />
+                                            <TextBox Grid.Column="2"
+                                                     x:Name="AppearanceFrameActiveColorTextBox"
+                                                     AutomationProperties.Name="Frame active color"
+                                                     MinHeight="30"
+                                                     VerticalContentAlignment="Center"
+                                                     FontFamily="Consolas"
+                                                     TextChanged="AppearanceColorTextBox_OnTextChanged" />
+                                            <Button Grid.Column="4"
+                                                    Content="Pick"
+                                                    MinWidth="56"
+                                                    Height="30"
+                                                    AutomationProperties.Name="Pick frame active color"
+                                                    Click="PickFrameActiveColorButton_OnClick" />
+                                        </Grid>
+                                    </StackPanel>
+                                </ScrollViewer>
+                            </DockPanel>
+                        </Border>
 
-                            <Border x:Name="AppearancePreviewBackplate"
-                                    Background="Transparent"
-                                    HorizontalAlignment="Left"
-                                    Margin="0,20,0,0"
-                                    CornerRadius="5">
-                                <TextBlock x:Name="AppearancePreviewText"
-                                           Foreground="#D5E1EA"
-                                           FontSize="13"
-                                           FontWeight="SemiBold"
-                                           Text="BOOST  BRAKE" />
-                            </Border>
+                        <Border Grid.Column="2" Style="{StaticResource PanelStyle}">
+                            <ScrollViewer Style="{StaticResource PanelScrollViewerStyle}">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
 
-                            <TextBlock Text="Effects"
-                                       Foreground="#F2F6FA"
-                                       FontSize="14"
-                                       FontWeight="SemiBold"
-                                       Margin="0,20,0,0" />
-                            <WrapPanel Margin="0,10,0,0">
-                                <CheckBox x:Name="AppearanceOutlineCheckBox"
-                                          Content="Outline"
-                                          Foreground="#D5E1EA"
-                                          Margin="0,0,16,8"
-                                          Checked="AppearanceEffect_OnChanged"
-                                          Unchecked="AppearanceEffect_OnChanged" />
-                                <CheckBox x:Name="AppearanceShadowCheckBox"
-                                          Content="Shadow"
-                                          Foreground="#D5E1EA"
-                                          Margin="0,0,16,8"
-                                          Checked="AppearanceEffect_OnChanged"
-                                          Unchecked="AppearanceEffect_OnChanged" />
-                                <CheckBox x:Name="AppearanceBackplateCheckBox"
-                                          Content="Text backplate"
-                                          Foreground="#D5E1EA"
-                                          Margin="0,0,16,8"
-                                          Checked="AppearanceEffect_OnChanged"
-                                          Unchecked="AppearanceEffect_OnChanged" />
-                            </WrapPanel>
+                                    <TextBlock Text="Scale and opacity" Style="{StaticResource SectionHeading}" />
 
-                            <WrapPanel Margin="0,18,0,0">
-                                <Button Content="Apply"
-                                        MinWidth="76"
-                                        Height="30"
-                                        Margin="0,0,8,8"
-                                        Click="ApplyAppearanceButton_OnClick" />
-                                <Button Content="Reset"
-                                        MinWidth="76"
-                                        Height="30"
-                                        Margin="0,0,8,8"
-                                        Click="ResetAppearanceButton_OnClick" />
-                            </WrapPanel>
-                            </StackPanel>
-                        </ScrollViewer>
-                    </Border>
+                                    <Grid Grid.Row="1"
+                                          Margin="0,12,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="110" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="70" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Scale"
+                                                   Foreground="{StaticResource TextBrush}"
+                                                   VerticalAlignment="Center" />
+                                        <Slider Grid.Column="1"
+                                                x:Name="AppearanceScaleSlider"
+                                                AutomationProperties.Name="Scale"
+                                                Minimum="0.5"
+                                                Maximum="1.75"
+                                                TickFrequency="0.05"
+                                                IsSnapToTickEnabled="True"
+                                                ValueChanged="AppearanceSlider_OnValueChanged" />
+                                        <TextBlock Grid.Column="2"
+                                                   x:Name="AppearanceScaleValueText"
+                                                   Foreground="{StaticResource TextBrush}"
+                                                   TextAlignment="Right"
+                                                   VerticalAlignment="Center" />
+                                    </Grid>
 
-                    <Border Grid.Column="2"
-                            BorderBrush="#26313C"
-                            BorderThickness="1"
-                            Background="#111820"
-                            CornerRadius="4"
-                            Padding="16">
-                        <ScrollViewer Style="{StaticResource PanelScrollViewerStyle}">
-                            <Grid>
-                                <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
+                                    <Grid Grid.Row="2"
+                                          Margin="0,12,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="110" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="70" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Opacity"
+                                                   Foreground="{StaticResource TextBrush}"
+                                                   VerticalAlignment="Center" />
+                                        <Slider Grid.Column="1"
+                                                x:Name="AppearanceOpacitySlider"
+                                                AutomationProperties.Name="Opacity"
+                                                Minimum="0.1"
+                                                Maximum="1.0"
+                                                TickFrequency="0.05"
+                                                IsSnapToTickEnabled="True"
+                                                ValueChanged="AppearanceSlider_OnValueChanged" />
+                                        <TextBlock Grid.Column="2"
+                                                   x:Name="AppearanceOpacityValueText"
+                                                   Foreground="{StaticResource TextBrush}"
+                                                   TextAlignment="Right"
+                                                   VerticalAlignment="Center" />
+                                    </Grid>
 
-                            <TextBlock Text="Sizing and opacity"
-                                       Foreground="#F2F6FA"
-                                       FontSize="16"
-                                       FontWeight="SemiBold" />
+                                    <Grid Grid.Row="3"
+                                          Margin="0,12,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="110" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="70" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Input primary"
+                                                   Foreground="{StaticResource TextBrush}"
+                                                   VerticalAlignment="Center" />
+                                        <Slider Grid.Column="1"
+                                                x:Name="AppearancePrimaryOpacitySlider"
+                                                AutomationProperties.Name="Input primary"
+                                                Minimum="0"
+                                                Maximum="1.0"
+                                                TickFrequency="0.05"
+                                                IsSnapToTickEnabled="True"
+                                                ValueChanged="AppearanceSlider_OnValueChanged" />
+                                        <TextBlock Grid.Column="2"
+                                                   x:Name="AppearancePrimaryOpacityValueText"
+                                                   Foreground="{StaticResource TextBrush}"
+                                                   TextAlignment="Right"
+                                                   VerticalAlignment="Center" />
+                                    </Grid>
 
-                            <Grid Grid.Row="1"
-                                  Margin="0,18,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="110" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="70" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Scale"
-                                           Foreground="#D5E1EA"
-                                           VerticalAlignment="Center" />
-                                <Slider Grid.Column="1"
-                                        x:Name="AppearanceScaleSlider"
-                                        Minimum="0.5"
-                                        Maximum="1.75"
-                                        TickFrequency="0.05"
-                                        IsSnapToTickEnabled="True"
-                                        ValueChanged="AppearanceSlider_OnValueChanged" />
-                                <TextBlock Grid.Column="2"
-                                           x:Name="AppearanceScaleValueText"
-                                           Foreground="#D5E1EA"
-                                           TextAlignment="Right"
-                                           VerticalAlignment="Center" />
-                            </Grid>
+                                    <Grid Grid.Row="4"
+                                          Margin="0,12,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="110" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="70" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Input active"
+                                                   Foreground="{StaticResource TextBrush}"
+                                                   VerticalAlignment="Center" />
+                                        <Slider Grid.Column="1"
+                                                x:Name="AppearanceActiveOpacitySlider"
+                                                AutomationProperties.Name="Input active"
+                                                Minimum="0"
+                                                Maximum="1.0"
+                                                TickFrequency="0.05"
+                                                IsSnapToTickEnabled="True"
+                                                ValueChanged="AppearanceSlider_OnValueChanged" />
+                                        <TextBlock Grid.Column="2"
+                                                   x:Name="AppearanceActiveOpacityValueText"
+                                                   Foreground="{StaticResource TextBrush}"
+                                                   TextAlignment="Right"
+                                                   VerticalAlignment="Center" />
+                                    </Grid>
 
-                            <Grid Grid.Row="2"
-                                  Margin="0,18,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="110" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="70" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Opacity"
-                                           Foreground="#D5E1EA"
-                                           VerticalAlignment="Center" />
-                                <Slider Grid.Column="1"
-                                        x:Name="AppearanceOpacitySlider"
-                                        Minimum="0.1"
-                                        Maximum="1.0"
-                                        TickFrequency="0.05"
-                                        IsSnapToTickEnabled="True"
-                                        ValueChanged="AppearanceSlider_OnValueChanged" />
-                                <TextBlock Grid.Column="2"
-                                           x:Name="AppearanceOpacityValueText"
-                                           Foreground="#D5E1EA"
-                                           TextAlignment="Right"
-                                           VerticalAlignment="Center" />
-                            </Grid>
+                                    <Grid Grid.Row="5"
+                                          Margin="0,12,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="110" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="70" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Frame primary"
+                                                   Foreground="{StaticResource TextBrush}"
+                                                   VerticalAlignment="Center" />
+                                        <Slider Grid.Column="1"
+                                                x:Name="AppearanceFramePrimaryOpacitySlider"
+                                                AutomationProperties.Name="Frame primary"
+                                                Minimum="0"
+                                                Maximum="1.0"
+                                                TickFrequency="0.05"
+                                                IsSnapToTickEnabled="True"
+                                                ValueChanged="AppearanceSlider_OnValueChanged" />
+                                        <TextBlock Grid.Column="2"
+                                                   x:Name="AppearanceFramePrimaryOpacityValueText"
+                                                   Foreground="{StaticResource TextBrush}"
+                                                   TextAlignment="Right"
+                                                   VerticalAlignment="Center" />
+                                    </Grid>
 
-                            <Grid Grid.Row="3"
-                                  Margin="0,18,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="110" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="70" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Input primary"
-                                           Foreground="#D5E1EA"
-                                           VerticalAlignment="Center" />
-                                <Slider Grid.Column="1"
-                                        x:Name="AppearancePrimaryOpacitySlider"
-                                        Minimum="0"
-                                        Maximum="1.0"
-                                        TickFrequency="0.05"
-                                        IsSnapToTickEnabled="True"
-                                        ValueChanged="AppearanceSlider_OnValueChanged" />
-                                <TextBlock Grid.Column="2"
-                                           x:Name="AppearancePrimaryOpacityValueText"
-                                           Foreground="#D5E1EA"
-                                           TextAlignment="Right"
-                                           VerticalAlignment="Center" />
-                            </Grid>
+                                    <Grid Grid.Row="6"
+                                          Margin="0,12,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="110" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="70" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Frame active"
+                                                   Foreground="{StaticResource TextBrush}"
+                                                   VerticalAlignment="Center" />
+                                        <Slider Grid.Column="1"
+                                                x:Name="AppearanceFrameActiveOpacitySlider"
+                                                AutomationProperties.Name="Frame active"
+                                                Minimum="0"
+                                                Maximum="1.0"
+                                                TickFrequency="0.05"
+                                                IsSnapToTickEnabled="True"
+                                                ValueChanged="AppearanceSlider_OnValueChanged" />
+                                        <TextBlock Grid.Column="2"
+                                                   x:Name="AppearanceFrameActiveOpacityValueText"
+                                                   Foreground="{StaticResource TextBrush}"
+                                                   TextAlignment="Right"
+                                                   VerticalAlignment="Center" />
+                                    </Grid>
 
-                            <Grid Grid.Row="4"
-                                  Margin="0,18,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="110" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="70" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Input active"
-                                           Foreground="#D5E1EA"
-                                           VerticalAlignment="Center" />
-                                <Slider Grid.Column="1"
-                                        x:Name="AppearanceActiveOpacitySlider"
-                                        Minimum="0"
-                                        Maximum="1.0"
-                                        TickFrequency="0.05"
-                                        IsSnapToTickEnabled="True"
-                                        ValueChanged="AppearanceSlider_OnValueChanged" />
-                                <TextBlock Grid.Column="2"
-                                           x:Name="AppearanceActiveOpacityValueText"
-                                           Foreground="#D5E1EA"
-                                           TextAlignment="Right"
-                                           VerticalAlignment="Center" />
-                            </Grid>
+                                    <StackPanel Grid.Row="7" Margin="0,12,0,0">
+                                        <TextBlock Text="Effects" Style="{StaticResource SectionHeading}" />
+                                        <WrapPanel Margin="0,8,0,0">
+                                            <CheckBox x:Name="AppearanceOutlineCheckBox"
+                                                      Content="Outline"
+                                                      Foreground="{StaticResource TextBrush}"
+                                                      Margin="0,0,16,8"
+                                                      Checked="AppearanceEffect_OnChanged"
+                                                      Unchecked="AppearanceEffect_OnChanged" />
+                                            <CheckBox x:Name="AppearanceShadowCheckBox"
+                                                      Content="Shadow"
+                                                      Foreground="{StaticResource TextBrush}"
+                                                      Margin="0,0,16,8"
+                                                      Checked="AppearanceEffect_OnChanged"
+                                                      Unchecked="AppearanceEffect_OnChanged" />
+                                            <CheckBox x:Name="AppearanceBackplateCheckBox"
+                                                      Content="Text backplate"
+                                                      Foreground="{StaticResource TextBrush}"
+                                                      Margin="0,0,16,8"
+                                                      Checked="AppearanceEffect_OnChanged"
+                                                      Unchecked="AppearanceEffect_OnChanged" />
+                                        </WrapPanel>
+                                    </StackPanel>
 
-                            <Grid Grid.Row="5"
-                                  Margin="0,18,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="110" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="70" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Frame primary"
-                                           Foreground="#D5E1EA"
-                                           VerticalAlignment="Center" />
-                                <Slider Grid.Column="1"
-                                        x:Name="AppearanceFramePrimaryOpacitySlider"
-                                        Minimum="0"
-                                        Maximum="1.0"
-                                        TickFrequency="0.05"
-                                        IsSnapToTickEnabled="True"
-                                        ValueChanged="AppearanceSlider_OnValueChanged" />
-                                <TextBlock Grid.Column="2"
-                                           x:Name="AppearanceFramePrimaryOpacityValueText"
-                                           Foreground="#D5E1EA"
-                                           TextAlignment="Right"
-                                           VerticalAlignment="Center" />
-                            </Grid>
+                                    <Grid Grid.Row="8"
+                                          Margin="0,12,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="110" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="70" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Outline"
+                                                   Foreground="{StaticResource TextBrush}"
+                                                   VerticalAlignment="Center" />
+                                        <Slider Grid.Column="1"
+                                                x:Name="AppearanceOutlineWidthSlider"
+                                                AutomationProperties.Name="Outline"
+                                                Minimum="0"
+                                                Maximum="8"
+                                                TickFrequency="0.5"
+                                                IsSnapToTickEnabled="True"
+                                                ValueChanged="AppearanceSlider_OnValueChanged" />
+                                        <TextBlock Grid.Column="2"
+                                                   x:Name="AppearanceOutlineWidthValueText"
+                                                   Foreground="{StaticResource TextBrush}"
+                                                   TextAlignment="Right"
+                                                   VerticalAlignment="Center" />
+                                    </Grid>
 
-                            <Grid Grid.Row="6"
-                                  Margin="0,18,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="110" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="70" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Frame active"
-                                           Foreground="#D5E1EA"
-                                           VerticalAlignment="Center" />
-                                <Slider Grid.Column="1"
-                                        x:Name="AppearanceFrameActiveOpacitySlider"
-                                        Minimum="0"
-                                        Maximum="1.0"
-                                        TickFrequency="0.05"
-                                        IsSnapToTickEnabled="True"
-                                        ValueChanged="AppearanceSlider_OnValueChanged" />
-                                <TextBlock Grid.Column="2"
-                                           x:Name="AppearanceFrameActiveOpacityValueText"
-                                           Foreground="#D5E1EA"
-                                           TextAlignment="Right"
-                                           VerticalAlignment="Center" />
-                            </Grid>
+                                    <Grid Grid.Row="9"
+                                          Margin="0,12,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="110" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="70" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Shadow"
+                                                   Foreground="{StaticResource TextBrush}"
+                                                   VerticalAlignment="Center" />
+                                        <Slider Grid.Column="1"
+                                                x:Name="AppearanceShadowBlurSlider"
+                                                AutomationProperties.Name="Shadow"
+                                                Minimum="0"
+                                                Maximum="20"
+                                                TickFrequency="1"
+                                                IsSnapToTickEnabled="True"
+                                                ValueChanged="AppearanceSlider_OnValueChanged" />
+                                        <TextBlock Grid.Column="2"
+                                                   x:Name="AppearanceShadowBlurValueText"
+                                                   Foreground="{StaticResource TextBrush}"
+                                                   TextAlignment="Right"
+                                                   VerticalAlignment="Center" />
+                                    </Grid>
 
-                            <Grid Grid.Row="7"
-                                  Margin="0,18,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="110" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="70" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Outline"
-                                           Foreground="#D5E1EA"
-                                           VerticalAlignment="Center" />
-                                <Slider Grid.Column="1"
-                                        x:Name="AppearanceOutlineWidthSlider"
-                                        Minimum="0"
-                                        Maximum="8"
-                                        TickFrequency="0.5"
-                                        IsSnapToTickEnabled="True"
-                                        ValueChanged="AppearanceSlider_OnValueChanged" />
-                                <TextBlock Grid.Column="2"
-                                           x:Name="AppearanceOutlineWidthValueText"
-                                           Foreground="#D5E1EA"
-                                           TextAlignment="Right"
-                                           VerticalAlignment="Center" />
-                            </Grid>
-
-                            <Grid Grid.Row="8"
-                                  Margin="0,18,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="110" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="70" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Shadow"
-                                           Foreground="#D5E1EA"
-                                           VerticalAlignment="Center" />
-                                <Slider Grid.Column="1"
-                                        x:Name="AppearanceShadowBlurSlider"
-                                        Minimum="0"
-                                        Maximum="20"
-                                        TickFrequency="1"
-                                        IsSnapToTickEnabled="True"
-                                        ValueChanged="AppearanceSlider_OnValueChanged" />
-                                <TextBlock Grid.Column="2"
-                                           x:Name="AppearanceShadowBlurValueText"
-                                           Foreground="#D5E1EA"
-                                           TextAlignment="Right"
-                                           VerticalAlignment="Center" />
-                            </Grid>
-
-                            <Grid Grid.Row="9"
-                                  Margin="0,18,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="110" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="70" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Backplate"
-                                           Foreground="#D5E1EA"
-                                           VerticalAlignment="Center" />
-                                <Slider Grid.Column="1"
-                                        x:Name="AppearanceBackplateOpacitySlider"
-                                        Minimum="0"
-                                        Maximum="0.8"
-                                        TickFrequency="0.05"
-                                        IsSnapToTickEnabled="True"
-                                        ValueChanged="AppearanceSlider_OnValueChanged" />
-                                <TextBlock Grid.Column="2"
-                                           x:Name="AppearanceBackplateOpacityValueText"
-                                           Foreground="#D5E1EA"
-                                           TextAlignment="Right"
-                                           VerticalAlignment="Center" />
-                            </Grid>
-                            </Grid>
-                        </ScrollViewer>
-                    </Border>
-                </Grid>
+                                    <Grid Grid.Row="10"
+                                          Margin="0,12,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="110" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="70" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Backplate"
+                                                   Foreground="{StaticResource TextBrush}"
+                                                   VerticalAlignment="Center" />
+                                        <Slider Grid.Column="1"
+                                                x:Name="AppearanceBackplateOpacitySlider"
+                                                AutomationProperties.Name="Backplate"
+                                                Minimum="0"
+                                                Maximum="0.8"
+                                                TickFrequency="0.05"
+                                                IsSnapToTickEnabled="True"
+                                                ValueChanged="AppearanceSlider_OnValueChanged" />
+                                        <TextBlock Grid.Column="2"
+                                                   x:Name="AppearanceBackplateOpacityValueText"
+                                                   Foreground="{StaticResource TextBrush}"
+                                                   TextAlignment="Right"
+                                                   VerticalAlignment="Center" />
+                                    </Grid>
+                                </Grid>
+                            </ScrollViewer>
+                        </Border>
+                    </Grid>
+                </DockPanel>
             </TabItem>
 
             <TabItem Header="Elements">
-                <Grid Margin="18">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="2*" />
-                        <ColumnDefinition Width="18" />
-                        <ColumnDefinition Width="3*" />
-                    </Grid.ColumnDefinitions>
+                <DockPanel Margin="0,14,0,0">
+                    <TextBlock DockPanel.Dock="Top" Text="Elements" Style="{StaticResource PageHeading}" Margin="0,0,0,12" />
+                    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0"
+                                KeyboardNavigation.TabIndex="1" KeyboardNavigation.TabNavigation="Local">
+                        <Button Content="Reset" MinWidth="76" Margin="0,0,8,0" Click="ResetElementAppearanceButton_OnClick" />
+                        <Button Content="Apply" MinWidth="76" Style="{StaticResource PrimaryButton}"
+                                Click="ApplyElementAppearanceButton_OnClick" />
+                    </StackPanel>
+                    <Grid KeyboardNavigation.TabIndex="0" KeyboardNavigation.TabNavigation="Local">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="2*" />
+                            <ColumnDefinition Width="18" />
+                            <ColumnDefinition Width="3*" />
+                        </Grid.ColumnDefinitions>
 
-                    <Border BorderBrush="#26313C"
-                            BorderThickness="1"
-                            Background="#111820"
-                            CornerRadius="4"
-                            Padding="16">
-                        <StackPanel>
-                            <TextBlock Text="Element"
-                                       Foreground="#F2F6FA"
-                                       FontSize="16"
-                                       FontWeight="SemiBold" />
-                            <TextBlock Text="Widget"
-                                       Foreground="#9FB0BE"
-                                       FontSize="12"
-                                       Margin="0,14,0,5" />
-                            <ComboBox x:Name="ElementWidgetComboBox"
-                                      MinHeight="30"
-                                      DisplayMemberPath="DisplayName"
-                                      SelectionChanged="ElementWidgetComboBox_OnSelectionChanged" />
-
-                            <WrapPanel Margin="0,18,0,0">
-                                <Button Content="Apply"
-                                        MinWidth="76"
-                                        Height="30"
-                                        Margin="0,0,8,8"
-                                        Click="ApplyElementAppearanceButton_OnClick" />
-                                <Button Content="Reset"
-                                        MinWidth="76"
-                                        Height="30"
-                                        Margin="0,0,8,8"
-                                        Click="ResetElementAppearanceButton_OnClick" />
-                            </WrapPanel>
-
-                            <StackPanel x:Name="ElementRollAssetPanel"
-                                        Margin="0,20,0,0">
-                                <TextBlock Text="Roll display"
-                                           Foreground="#9FB0BE"
-                                           FontSize="12"
-                                           Margin="0,0,0,5" />
-                                <ComboBox x:Name="ElementRollAssetComboBox"
-                                          MinHeight="30"
+                        <Border Style="{StaticResource PanelStyle}">
+                            <StackPanel>
+                                <TextBlock Text="Widget selection" Style="{StaticResource SectionHeading}" />
+                                <TextBlock Text="Widget"
+                                           Style="{StaticResource FieldLabel}"
+                                           Margin="0,14,0,5" />
+                                <ComboBox x:Name="ElementWidgetComboBox" AutomationProperties.Name="Overlay widget" Style="{StaticResource PickerStyle}"
                                           DisplayMemberPath="DisplayName"
-                                          SelectionChanged="ElementRollAssetComboBox_OnSelectionChanged" />
+                                          SelectionChanged="ElementWidgetComboBox_OnSelectionChanged" />
+
+                                <StackPanel x:Name="ElementRollAssetPanel"
+                                            Margin="0,20,0,0">
+                                    <TextBlock Text="Roll display"
+                                               Style="{StaticResource FieldLabel}"
+                                               Margin="0,0,0,5" />
+                                    <ComboBox x:Name="ElementRollAssetComboBox" AutomationProperties.Name="Roll display" Style="{StaticResource PickerStyle}"
+                                              DisplayMemberPath="DisplayName"
+                                              SelectionChanged="ElementRollAssetComboBox_OnSelectionChanged" />
+                                </StackPanel>
+
+                                <CheckBox x:Name="ElementStateTextShakeCheckBox"
+                                          Content="Shake when maxed"
+                                          Foreground="{StaticResource TextBrush}"
+                                          Margin="0,20,0,0"
+                                          Checked="ElementStateTextShakeCheckBox_OnChanged"
+                                          Unchecked="ElementStateTextShakeCheckBox_OnChanged" />
                             </StackPanel>
+                        </Border>
 
-                            <CheckBox x:Name="ElementStateTextShakeCheckBox"
-                                      Content="Shake when maxed"
-                                      Foreground="#D5E1EA"
-                                      Margin="0,20,0,0"
-                                      Checked="ElementStateTextShakeCheckBox_OnChanged"
-                                      Unchecked="ElementStateTextShakeCheckBox_OnChanged" />
-                        </StackPanel>
-                    </Border>
+                        <Border Grid.Column="2" Style="{StaticResource PanelStyle}">
+                            <ScrollViewer Style="{StaticResource PanelScrollViewerStyle}">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
 
-                    <Border Grid.Column="2"
-                            BorderBrush="#26313C"
-                            BorderThickness="1"
-                            Background="#111820"
-                            CornerRadius="4"
-                            Padding="16">
-                        <ScrollViewer Style="{StaticResource PanelScrollViewerStyle}">
-                            <Grid>
-                                <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
+                                    <TextBlock Text="Layout" Style="{StaticResource SectionHeading}" />
 
-                            <TextBlock Text="Layout"
-                                       Foreground="#F2F6FA"
-                                       FontSize="16"
-                                       FontWeight="SemiBold" />
+                                    <Grid Grid.Row="1"
+                                          Margin="0,12,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="110" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="74" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="X"
+                                                   Foreground="{StaticResource TextBrush}"
+                                                   VerticalAlignment="Center" />
+                                        <Slider Grid.Column="1"
+                                                x:Name="ElementXSlider"
+                                                AutomationProperties.Name="X"
+                                                Minimum="-500"
+                                                Maximum="500"
+                                                TickFrequency="5"
+                                                IsSnapToTickEnabled="True"
+                                                ValueChanged="ElementSlider_OnValueChanged" />
+                                        <TextBlock Grid.Column="2"
+                                                   x:Name="ElementXValueText"
+                                                   Foreground="{StaticResource TextBrush}"
+                                                   TextAlignment="Right"
+                                                   VerticalAlignment="Center" />
+                                    </Grid>
 
-                            <Grid Grid.Row="1"
-                                  Margin="0,18,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="110" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="74" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="X"
-                                           Foreground="#D5E1EA"
-                                           VerticalAlignment="Center" />
-                                <Slider Grid.Column="1"
-                                        x:Name="ElementXSlider"
-                                        Minimum="-500"
-                                        Maximum="500"
-                                        TickFrequency="5"
-                                        IsSnapToTickEnabled="True"
-                                        ValueChanged="ElementSlider_OnValueChanged" />
-                                <TextBlock Grid.Column="2"
-                                           x:Name="ElementXValueText"
-                                           Foreground="#D5E1EA"
-                                           TextAlignment="Right"
-                                           VerticalAlignment="Center" />
-                            </Grid>
+                                    <Grid Grid.Row="2"
+                                          Margin="0,12,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="110" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="74" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Y"
+                                                   Foreground="{StaticResource TextBrush}"
+                                                   VerticalAlignment="Center" />
+                                        <Slider Grid.Column="1"
+                                                x:Name="ElementYSlider"
+                                                AutomationProperties.Name="Y"
+                                                Minimum="-350"
+                                                Maximum="350"
+                                                TickFrequency="5"
+                                                IsSnapToTickEnabled="True"
+                                                ValueChanged="ElementSlider_OnValueChanged" />
+                                        <TextBlock Grid.Column="2"
+                                                   x:Name="ElementYValueText"
+                                                   Foreground="{StaticResource TextBrush}"
+                                                   TextAlignment="Right"
+                                                   VerticalAlignment="Center" />
+                                    </Grid>
 
-                            <Grid Grid.Row="2"
-                                  Margin="0,18,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="110" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="74" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Y"
-                                           Foreground="#D5E1EA"
-                                           VerticalAlignment="Center" />
-                                <Slider Grid.Column="1"
-                                        x:Name="ElementYSlider"
-                                        Minimum="-350"
-                                        Maximum="350"
-                                        TickFrequency="5"
-                                        IsSnapToTickEnabled="True"
-                                        ValueChanged="ElementSlider_OnValueChanged" />
-                                <TextBlock Grid.Column="2"
-                                           x:Name="ElementYValueText"
-                                           Foreground="#D5E1EA"
-                                           TextAlignment="Right"
-                                           VerticalAlignment="Center" />
-                            </Grid>
+                                    <Grid Grid.Row="3"
+                                          Margin="0,12,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="110" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="74" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Scale"
+                                                   Foreground="{StaticResource TextBrush}"
+                                                   VerticalAlignment="Center" />
+                                        <Slider Grid.Column="1"
+                                                x:Name="ElementScaleSlider"
+                                                AutomationProperties.Name="Scale"
+                                                Minimum="0.25"
+                                                Maximum="3"
+                                                TickFrequency="0.05"
+                                                IsSnapToTickEnabled="True"
+                                                ValueChanged="ElementSlider_OnValueChanged" />
+                                        <TextBlock Grid.Column="2"
+                                                   x:Name="ElementScaleValueText"
+                                                   Foreground="{StaticResource TextBrush}"
+                                                   TextAlignment="Right"
+                                                   VerticalAlignment="Center" />
+                                    </Grid>
 
-                            <Grid Grid.Row="3"
-                                  Margin="0,18,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="110" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="74" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Scale"
-                                           Foreground="#D5E1EA"
-                                           VerticalAlignment="Center" />
-                                <Slider Grid.Column="1"
-                                        x:Name="ElementScaleSlider"
-                                        Minimum="0.25"
-                                        Maximum="3"
-                                        TickFrequency="0.05"
-                                        IsSnapToTickEnabled="True"
-                                        ValueChanged="ElementSlider_OnValueChanged" />
-                                <TextBlock Grid.Column="2"
-                                           x:Name="ElementScaleValueText"
-                                           Foreground="#D5E1EA"
-                                           TextAlignment="Right"
-                                           VerticalAlignment="Center" />
-                            </Grid>
+                                    <Grid Grid.Row="4"
+                                          Margin="0,12,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="110" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="74" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Opacity"
+                                                   Foreground="{StaticResource TextBrush}"
+                                                   VerticalAlignment="Center" />
+                                        <Slider Grid.Column="1"
+                                                x:Name="ElementOpacitySlider"
+                                                AutomationProperties.Name="Opacity"
+                                                Minimum="0"
+                                                Maximum="1"
+                                                TickFrequency="0.05"
+                                                IsSnapToTickEnabled="True"
+                                                ValueChanged="ElementSlider_OnValueChanged" />
+                                        <TextBlock Grid.Column="2"
+                                                   x:Name="ElementOpacityValueText"
+                                                   Foreground="{StaticResource TextBrush}"
+                                                   TextAlignment="Right"
+                                                   VerticalAlignment="Center" />
+                                    </Grid>
 
-                            <Grid Grid.Row="4"
-                                  Margin="0,18,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="110" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="74" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Opacity"
-                                           Foreground="#D5E1EA"
-                                           VerticalAlignment="Center" />
-                                <Slider Grid.Column="1"
-                                        x:Name="ElementOpacitySlider"
-                                        Minimum="0"
-                                        Maximum="1"
-                                        TickFrequency="0.05"
-                                        IsSnapToTickEnabled="True"
-                                        ValueChanged="ElementSlider_OnValueChanged" />
-                                <TextBlock Grid.Column="2"
-                                           x:Name="ElementOpacityValueText"
-                                           Foreground="#D5E1EA"
-                                           TextAlignment="Right"
-                                           VerticalAlignment="Center" />
-                            </Grid>
+                                    <TextBlock Grid.Row="5" Text="Widget settings" Style="{StaticResource SectionHeading}"
+                                               Margin="0,24,0,0" />
 
-                            <TextBlock Grid.Row="5"
-                                       Text="Components"
-                                       Foreground="#F2F6FA"
-                                       FontSize="16"
-                                       FontWeight="SemiBold"
-                                       Margin="0,24,0,0" />
+                                    <Grid Grid.Row="6"
+                                          Margin="0,12,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="110" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="74" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Line thickness"
+                                                   Foreground="{StaticResource TextBrush}"
+                                                   VerticalAlignment="Center" />
+                                        <Slider Grid.Column="1"
+                                                x:Name="ElementLineThicknessSlider"
+                                                AutomationProperties.Name="Line thickness"
+                                                Minimum="0"
+                                                Maximum="20"
+                                                TickFrequency="0.5"
+                                                IsSnapToTickEnabled="True"
+                                                ValueChanged="ElementSlider_OnValueChanged" />
+                                        <TextBlock Grid.Column="2"
+                                                   x:Name="ElementLineThicknessValueText"
+                                                   Foreground="{StaticResource TextBrush}"
+                                                   TextAlignment="Right"
+                                                   VerticalAlignment="Center" />
+                                    </Grid>
 
-                            <Grid Grid.Row="6"
-                                  Margin="0,18,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="110" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="74" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Line"
-                                           Foreground="#D5E1EA"
-                                           VerticalAlignment="Center" />
-                                <Slider Grid.Column="1"
-                                        x:Name="ElementLineThicknessSlider"
-                                        Minimum="0"
-                                        Maximum="20"
-                                        TickFrequency="0.5"
-                                        IsSnapToTickEnabled="True"
-                                        ValueChanged="ElementSlider_OnValueChanged" />
-                                <TextBlock Grid.Column="2"
-                                           x:Name="ElementLineThicknessValueText"
-                                           Foreground="#D5E1EA"
-                                           TextAlignment="Right"
-                                           VerticalAlignment="Center" />
-                            </Grid>
+                                    <Grid Grid.Row="7"
+                                          x:Name="ElementThrottleCornerRow"
+                                          Margin="0,12,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="110" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="74" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Corner radius"
+                                                   Foreground="{StaticResource TextBrush}"
+                                                   VerticalAlignment="Center" />
+                                        <Slider Grid.Column="1"
+                                                x:Name="ElementThrottleCornerSlider"
+                                                AutomationProperties.Name="Corner radius"
+                                                Minimum="0"
+                                                Maximum="40"
+                                                TickFrequency="1"
+                                                IsSnapToTickEnabled="True"
+                                                ValueChanged="ElementSlider_OnValueChanged" />
+                                        <TextBlock Grid.Column="2"
+                                                   x:Name="ElementThrottleCornerValueText"
+                                                   Foreground="{StaticResource TextBrush}"
+                                                   TextAlignment="Right"
+                                                   VerticalAlignment="Center" />
+                                    </Grid>
 
-                            <Grid Grid.Row="7"
-                                  x:Name="ElementThrottleCornerRow"
-                                  Margin="0,18,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="110" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="74" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Corners"
-                                           Foreground="#D5E1EA"
-                                           VerticalAlignment="Center" />
-                                <Slider Grid.Column="1"
-                                        x:Name="ElementThrottleCornerSlider"
-                                        Minimum="0"
-                                        Maximum="40"
-                                        TickFrequency="1"
-                                        IsSnapToTickEnabled="True"
-                                        ValueChanged="ElementSlider_OnValueChanged" />
-                                <TextBlock Grid.Column="2"
-                                           x:Name="ElementThrottleCornerValueText"
-                                           Foreground="#D5E1EA"
-                                           TextAlignment="Right"
-                                           VerticalAlignment="Center" />
-                            </Grid>
-
-                            <Grid Grid.Row="8"
-                                  x:Name="ElementRollRotationRow"
-                                  Margin="0,18,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="110" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="74" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Roll max"
-                                           Foreground="#D5E1EA"
-                                           VerticalAlignment="Center" />
-                                <Slider Grid.Column="1"
-                                        x:Name="ElementRollMaxRotationSlider"
-                                        Minimum="5"
-                                        Maximum="180"
-                                        TickFrequency="5"
-                                        IsSnapToTickEnabled="True"
-                                        ValueChanged="ElementSlider_OnValueChanged" />
-                                <TextBlock Grid.Column="2"
-                                           x:Name="ElementRollMaxRotationValueText"
-                                           Foreground="#D5E1EA"
-                                           TextAlignment="Right"
-                                           VerticalAlignment="Center" />
-                            </Grid>
-                            </Grid>
-                        </ScrollViewer>
-                    </Border>
-                </Grid>
+                                    <Grid Grid.Row="8"
+                                          x:Name="ElementRollRotationRow"
+                                          Margin="0,12,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="110" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="74" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Max rotation"
+                                                   Foreground="{StaticResource TextBrush}"
+                                                   VerticalAlignment="Center" />
+                                        <Slider Grid.Column="1"
+                                                x:Name="ElementRollMaxRotationSlider"
+                                                AutomationProperties.Name="Maximum roll rotation"
+                                                Minimum="5"
+                                                Maximum="180"
+                                                TickFrequency="5"
+                                                IsSnapToTickEnabled="True"
+                                                ValueChanged="ElementSlider_OnValueChanged" />
+                                        <TextBlock Grid.Column="2"
+                                                   x:Name="ElementRollMaxRotationValueText"
+                                                   Foreground="{StaticResource TextBrush}"
+                                                   TextAlignment="Right"
+                                                   VerticalAlignment="Center" />
+                                    </Grid>
+                                </Grid>
+                            </ScrollViewer>
+                        </Border>
+                    </Grid>
+                </DockPanel>
             </TabItem>
 
             <TabItem Header="Diagnostics">
-                <Grid Margin="18">
+                <Grid Margin="0,14,0,0">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="16" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
-                    <TextBlock x:Name="StatusText"
-                               Foreground="#D5E1EA"
-                               FontSize="13"
-                               TextWrapping="Wrap" />
+                    <StackPanel>
+                        <TextBlock Text="Diagnostics" Style="{StaticResource PageHeading}" />
+                        <TextBlock x:Name="StatusText" Style="{StaticResource SecondaryText}" Margin="0,4,0,0" />
+                    </StackPanel>
 
                     <Grid Grid.Row="2">
                         <Grid.ColumnDefinitions>
@@ -1196,25 +1133,18 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
 
-                        <Border BorderBrush="#26313C"
-                                BorderThickness="1"
-                                 Background="#111820"
-                                 CornerRadius="4"
-                                 Padding="12">
+                        <Border Style="{StaticResource PanelStyle}">
                             <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="*" />
                                 </Grid.RowDefinitions>
-                                <TextBlock Text="Raw snapshot"
-                                           Foreground="#F2F6FA"
-                                           FontSize="14"
-                                           FontWeight="SemiBold" />
+                                <TextBlock Text="Raw input" Style="{StaticResource SectionHeading}" />
                                 <ScrollViewer Grid.Row="1"
                                               Style="{StaticResource PanelScrollViewerStyle}"
                                               Margin="0,8,0,0">
                                     <TextBlock x:Name="RawSnapshotText"
-                                               Foreground="#D5E1EA"
+                                               Foreground="{StaticResource TextBrush}"
                                                FontFamily="Consolas"
                                                FontSize="12"
                                                TextWrapping="Wrap" />
@@ -1222,26 +1152,18 @@
                             </Grid>
                         </Border>
 
-                        <Border Grid.Column="2"
-                                BorderBrush="#26313C"
-                                BorderThickness="1"
-                                 Background="#111820"
-                                 CornerRadius="4"
-                                 Padding="12">
+                        <Border Grid.Column="2" Style="{StaticResource PanelStyle}">
                             <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="*" />
                                 </Grid.RowDefinitions>
-                                <TextBlock Text="Profile values"
-                                           Foreground="#F2F6FA"
-                                           FontSize="14"
-                                           FontWeight="SemiBold" />
+                                <TextBlock Text="Profile values" Style="{StaticResource SectionHeading}" />
                                 <ScrollViewer Grid.Row="1"
                                               Style="{StaticResource PanelScrollViewerStyle}"
                                               Margin="0,8,0,0">
                                     <TextBlock x:Name="ProfileValuesText"
-                                               Foreground="#D5E1EA"
+                                               Foreground="{StaticResource TextBrush}"
                                                FontFamily="Consolas"
                                                FontSize="12"
                                                TextWrapping="Wrap" />
@@ -1253,11 +1175,10 @@
             </TabItem>
         </TabControl>
 
-        <TextBlock Grid.Row="3"
-                   x:Name="FooterStatusText"
-                   Foreground="#9FB0BE"
-                   FontSize="12"
-                   Margin="0,12,0,0"
-                   TextWrapping="Wrap" />
+        <Border Grid.Row="3" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0"
+                Margin="0,10,0,0" Padding="0,8,0,0">
+            <TextBlock x:Name="FooterStatusText" Style="{StaticResource SecondaryText}"
+                       AutomationProperties.LiveSetting="Polite" />
+        </Border>
     </Grid>
 </Window>

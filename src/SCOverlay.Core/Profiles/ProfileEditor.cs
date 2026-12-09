@@ -63,6 +63,67 @@ public static class ProfileEditor
         return source.Id.Contains("__binding__", StringComparison.OrdinalIgnoreCase);
     }
 
+    public static bool CanChangeInputSourceKind(OverlayProfile profile, string sourceId)
+    {
+        StateTextWidgetDefinition? widget = profile.Widgets.OfType<StateTextWidgetDefinition>()
+            .FirstOrDefault(widget => Matches(widget.SourceId, sourceId));
+        if (widget is null)
+        {
+            return false;
+        }
+
+        InputSourceKind otherKind = widget.SourceKind == InputSourceKind.Button ? InputSourceKind.Axis : InputSourceKind.Button;
+        return CanReplaceSourceKind(profile, sourceId, widget.SourceKind, otherKind);
+    }
+
+    public static OverlayProfile AddInputBinding(OverlayProfile profile, string actionId, InputSource captured, bool negative = false)
+    {
+        InputSource action = profile.InputSources.First(source => Matches(source.Id, actionId));
+        if (action.Kind == InputSourceKind.Button && captured.Kind == InputSourceKind.Button)
+        {
+            return ReplaceInputSource(profile, actionId, captured);
+        }
+
+        if (!CanReplaceSourceKind(profile, actionId, action.Kind, InputSourceKind.Axis))
+        {
+            throw new InvalidOperationException($"'{action.DisplayName}' requires a button binding.");
+        }
+
+        return profile with
+        {
+            InputSources = AddAlternateAxisBinding(profile.InputSources, action, captured, negative),
+            Widgets = profile.Widgets
+                .Select(widget => UpdateStateTextSourceKind(widget, actionId, InputSourceKind.Axis))
+                .ToArray()
+        };
+    }
+
+    public static OverlayProfile RebindInputSource(OverlayProfile profile, string sourceId, InputSource captured)
+    {
+        InputSource existing = profile.InputSources.First(source => Matches(source.Id, sourceId));
+        if (existing.Kind != captured.Kind || existing is not (KeyboardKeyInputSource or MouseButtonInputSource or
+            JoystickAxisInputSource or JoystickButtonInputSource))
+        {
+            throw new InvalidOperationException($"'{existing.DisplayName}' requires a physical {existing.Kind.ToString().ToLowerInvariant()} binding.");
+        }
+
+        captured = (existing, captured) switch
+        {
+            (JoystickAxisInputSource oldAxis, JoystickAxisInputSource newAxis) =>
+                newAxis with { Invert = oldAxis.Invert, Scale = oldAxis.Scale },
+            (JoystickButtonInputSource oldButton, JoystickButtonInputSource newButton) =>
+                newButton with { Invert = oldButton.Invert },
+            _ => captured
+        };
+
+        return profile with
+        {
+            InputSources = profile.InputSources
+                .Select(source => Matches(source.Id, sourceId) ? PreserveIdentity(existing, captured) : source)
+                .ToArray()
+        };
+    }
+
     public static OverlayProfile RemoveInputBinding(OverlayProfile profile, string actionSourceId, string bindingSourceId)
     {
         ArgumentNullException.ThrowIfNull(profile);
@@ -319,13 +380,15 @@ public static class ProfileEditor
             throw new InvalidOperationException($"'{bindingSourceId}' is not a binding for '{action.DisplayName}'.");
         }
 
+        AxisComponent? last = remaining.Length == 1 ? remaining[0] : null;
+        bool promote = last is { SourceKind: InputSourceKind.Axis, Region: AxisRegion.Full, Invert: false, Scale: 1.0 };
         return ReplaceAfterBindingRemoval(
             profile,
             action,
             bindingSourceId,
             remaining.Select(component => component.SourceId).ToArray(),
-            remaining.Length == 1 ? remaining[0].SourceId : null,
-            remaining.Length > 1
+            promote ? last!.SourceId : null,
+            remaining.Length > 0 && !promote
                 ? action with
                 {
                     Components = remaining
@@ -399,19 +462,35 @@ public static class ProfileEditor
                 continue;
             }
 
-            if (removableIds.Contains(source.Id) && IsGeneratedBindingSource(source))
-            {
-                continue;
-            }
-
             updated.Add(source);
         }
 
         return profile with
         {
-            InputSources = updated
+            InputSources = updated.Where(source =>
+                !removableIds.Contains(source.Id) || !IsGeneratedBindingSource(source) ||
+                updated.Any(candidate => ReferencesSource(candidate, source.Id)) ||
+                profile.Widgets.Any(widget => ReferencesSource(widget, source.Id))).ToArray()
         };
     }
+
+    private static bool ReferencesSource(InputSource source, string id) => source switch
+    {
+        VirtualButtonAxisInputSource axis => Matches(axis.NegativeButtonSourceId, id) || Matches(axis.PositiveButtonSourceId, id),
+        CompositeAxisInputSource axis => axis.Components.Any(component => Matches(component.SourceId, id)),
+        CompositeButtonInputSource button => button.SourceIds.Any(sourceId => Matches(sourceId, id)),
+        _ => false
+    };
+
+    private static bool ReferencesSource(WidgetDefinition widget, string id) => widget switch
+    {
+        StickWidgetDefinition stick => Matches(stick.XSourceId, id) || Matches(stick.YSourceId, id),
+        ThrottleWidgetDefinition throttle => Matches(throttle.SourceId, id),
+        RollWidgetDefinition roll => Matches(roll.SourceId, id),
+        RollValueWidgetDefinition roll => Matches(roll.SourceId, id),
+        StateTextWidgetDefinition text => Matches(text.SourceId, id),
+        _ => false
+    };
 
     private static IReadOnlyList<InputSource> AddAlternateBinding(
         IReadOnlyList<InputSource> sources,
@@ -429,7 +508,8 @@ public static class ProfileEditor
     private static IReadOnlyList<InputSource> AddAlternateAxisBinding(
         IReadOnlyList<InputSource> sources,
         InputSource existing,
-        InputSource captured)
+        InputSource captured,
+        bool negative = false)
     {
         var updated = new List<InputSource>(sources.Count + 2);
         CompositeAxisInputSource? existingComposite = existing as CompositeAxisInputSource;
@@ -437,6 +517,12 @@ public static class ProfileEditor
             ? CreateBindingSourceId(existing.Id, sources, CreateBindingSourceId(existing.Id, sources))
             : CreateBindingSourceId(existing.Id, sources);
         InputSource capturedBinding = PreserveBindingIdentity(captured, capturedId, captured.DisplayName);
+        var capturedComponent = new AxisComponent
+        {
+            SourceId = capturedId,
+            SourceKind = captured.Kind,
+            Invert = negative
+        };
 
         foreach (InputSource source in sources)
         {
@@ -450,13 +536,7 @@ public static class ProfileEditor
             {
                 updated.Add(existingComposite with
                 {
-                    Components = existingComposite.Components
-                        .Append(new AxisComponent
-                        {
-                            SourceId = capturedId,
-                            SourceKind = InputSourceKind.Axis
-                        })
-                        .ToArray()
+                    Components = existingComposite.Components.Append(capturedComponent).ToArray()
                 });
             }
             else
@@ -473,13 +553,9 @@ public static class ProfileEditor
                         new AxisComponent
                         {
                             SourceId = originalId,
-                            SourceKind = InputSourceKind.Axis
+                            SourceKind = existing.Kind
                         },
-                        new AxisComponent
-                        {
-                            SourceId = capturedId,
-                            SourceKind = InputSourceKind.Axis
-                        }
+                        capturedComponent
                     }
                 });
             }
@@ -623,6 +699,12 @@ public static class ProfileEditor
     {
         foreach (InputSource source in sources)
         {
+            if (source is CompositeButtonInputSource compositeButton &&
+                compositeButton.SourceIds.Any(id => Matches(id, sourceId)))
+            {
+                return replacementKind != InputSourceKind.Button;
+            }
+
             if (source is VirtualButtonAxisInputSource virtualAxis)
             {
                 if (Matches(virtualAxis.NegativeButtonSourceId, sourceId) || Matches(virtualAxis.PositiveButtonSourceId, sourceId))

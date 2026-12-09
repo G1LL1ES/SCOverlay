@@ -38,8 +38,6 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer inputTimer;
     private readonly JsonSerializerOptions profileJsonOptions;
     private readonly ObservableCollection<ProfileSelectionItem> profileItems = new();
-    private readonly ObservableCollection<BindableSourceItem> bindableSourceItems = new();
-    private readonly ObservableCollection<BindingDetailItem> bindingDetailItems = new();
     private readonly ObservableCollection<AppearancePresetItem> appearancePresetItems = new();
     private readonly ObservableCollection<WidgetAppearanceItem> widgetAppearanceItems = new();
     private readonly ObservableCollection<RollAssetItem> rollAssetItems = new();
@@ -56,13 +54,10 @@ public partial class MainWindow : Window
         new Dictionary<string, double>(),
         new Dictionary<string, bool>());
     private bool isLoadingProfiles;
-    private bool isRefreshingBindingUi;
     private bool isLoadingAppearance = true;
     private bool isLoadingElementAppearance = true;
     private bool isRefreshingDesktopOverlayUi;
     private bool isClosing;
-    private CancellationTokenSource? captureCancellation;
-    private int captureSessionId;
     private bool isLoadingUpdateUi = true;
     private bool isLoadingStarCitizenAxisUi = true;
     private Uri? availableReleaseUri;
@@ -109,9 +104,6 @@ public partial class MainWindow : Window
         RefreshStarCitizenAxisTranslationStatus();
 
         ProfileComboBox.ItemsSource = profileItems;
-        BindingSourceComboBox.ItemsSource = bindableSourceItems;
-        InputSourcesGrid.ItemsSource = bindableSourceItems;
-        BindingDetailComboBox.ItemsSource = bindingDetailItems;
         AppearancePresetComboBox.ItemsSource = appearancePresetItems;
         ElementWidgetComboBox.ItemsSource = widgetAppearanceItems;
         ElementRollAssetComboBox.ItemsSource = rollAssetItems;
@@ -124,7 +116,7 @@ public partial class MainWindow : Window
             rollAssetItems.Add(item);
         }
 
-        HeaderText.Text = "Profile setup, binding capture, OBS source, and live input diagnostics.";
+        ProfileStatusText.Text = profile.Name;
         StatusText.Text = "Raw Input is attached for keyboard, mouse, and HID flight devices. HID reports are parsed into declared axes, buttons, and hats; WinMM remains as a legacy fallback.";
         UpdateObsUrlText();
         NewProfileNameTextBox.Text = $"{profile.Name} Copy";
@@ -182,7 +174,7 @@ public partial class MainWindow : Window
     {
         await RefreshProfilesAsync(profile.Id);
         RefreshBindingUi();
-        ProfileStatusText.Text = $"Active: {profile.Name}";
+        ProfileStatusText.Text = profile.Name;
         ShowDesktopOverlayFromSettings();
         if (ReleaseUpdatePolicy.ShouldCheckAutomatically(appSettings, DateTimeOffset.UtcNow))
         {
@@ -356,8 +348,9 @@ public partial class MainWindow : Window
     {
         if (!profile.Runtime.BrowserSourceEnabled)
         {
-            ObsUrlText.Text = "OBS browser source: disabled";
-            CopyObsUrlButton.IsEnabled = false;
+            ObsStatusText.Text = "Disabled for this session.";
+            ObsUrlText.Text = string.Empty;
+            SetObsCopyAvailability(false);
             return;
         }
 
@@ -387,51 +380,67 @@ public partial class MainWindow : Window
             browserSourceServer = new BrowserSourceServer(fallbackRuntime, latestOverlayState);
             browserSourceServer.Start();
             UpdateObsUrlText($"Configured port {originalPort} was unavailable; using {fallbackPort} for this session.");
-            FooterStatusText.Text = $"OBS port {originalPort} was unavailable. Use the temporary URL shown above.";
+            FooterStatusText.Text = $"OBS port {originalPort} was unavailable. Use the temporary URL in Setup.";
             log.Info($"OBS browser source fallback started on port {fallbackPort} after port {originalPort} failed.");
         }
         catch (Exception exception) when (exception is HttpListenerException or IOException or InvalidOperationException)
         {
             log.Error("OBS browser source fallback startup failed.", exception);
-            ObsUrlText.Text = $"OBS browser source unavailable:{Environment.NewLine}{exception.Message}";
-            CopyObsUrlButton.IsEnabled = false;
+            ObsStatusText.Text = $"Browser source unavailable: {exception.Message}";
+            ObsUrlText.Text = string.Empty;
+            SetObsCopyAvailability(false);
             FooterStatusText.Text = "OBS browser source could not start. Input diagnostics and desktop overlay are still running.";
         }
     }
 
     private void UpdateObsUrlText(string? note = null)
     {
-        ObsUrlText.Text = string.IsNullOrWhiteSpace(note)
-            ? $"OBS browser source:{Environment.NewLine}{browserSourceServer.Url}"
-            : $"OBS browser source:{Environment.NewLine}{browserSourceServer.Url}{Environment.NewLine}{note}";
-        CopyObsUrlButton.IsEnabled = browserSourceServer.IsRunning;
+        bool running = browserSourceServer.IsRunning;
+        ObsStatusText.Text = note ?? (running ? "Ready to add in OBS." : "Starting browser source…");
+        ObsUrlText.Text = running ? browserSourceServer.Url : string.Empty;
+        SetObsCopyAvailability(running);
+    }
+
+    private void SetObsCopyAvailability(bool enabled)
+    {
+        CopyObsUrlButton.IsEnabled = enabled;
+        HeaderCopyObsUrlButton.IsEnabled = enabled;
+    }
+
+    private void ShowObsCopyStatus(string message)
+    {
+        ObsCopyStatusText.Text = message;
+        if (!SetupTab.IsSelected)
+        {
+            FooterStatusText.Text = message;
+        }
     }
 
     private async void CopyObsUrlButton_OnClick(object sender, RoutedEventArgs e)
     {
         if (!browserSourceServer.IsRunning)
         {
-            FooterStatusText.Text = "The OBS browser source is not currently available.";
+            ShowObsCopyStatus("The OBS browser source is not currently available.");
             return;
         }
 
         try
         {
-            CopyObsUrlButton.IsEnabled = false;
+            SetObsCopyAvailability(false);
             IntPtr ownerWindow = new WindowInteropHelper(this).Handle;
             bool copied = await WindowsClipboard.TrySetTextAsync(ownerWindow, browserSourceServer.Url);
-            FooterStatusText.Text = copied
+            ShowObsCopyStatus(copied
                 ? "OBS browser source URL copied to the clipboard."
-                : "The Windows clipboard is busy. Try copying the OBS browser source URL again.";
+                : "The Windows clipboard is busy. Try copying the OBS browser source URL again.");
         }
         catch (Exception exception)
         {
             log.Error("Failed to copy the OBS browser source URL to the clipboard.", exception);
-            FooterStatusText.Text = $"Could not copy the OBS browser source URL: {exception.Message}";
+            ShowObsCopyStatus($"Could not copy the OBS browser source URL: {exception.Message}");
         }
         finally
         {
-            CopyObsUrlButton.IsEnabled = browserSourceServer.IsRunning;
+            SetObsCopyAvailability(browserSourceServer.IsRunning);
         }
     }
 
@@ -484,34 +493,7 @@ public partial class MainWindow : Window
         DevicesText.Text = string.Join(
             Environment.NewLine,
             devices.Select(FormatDevice));
-    }
-
-    private void RefreshBindingUi(string? selectedSourceId = null)
-    {
-        isRefreshingBindingUi = true;
-        try
-        {
-            bindableSourceItems.Clear();
-            foreach (InputSource source in profile.InputSources.Where(IsBindableActionSource))
-            {
-                bindableSourceItems.Add(new BindableSourceItem(
-                    source.Id,
-                    source.DisplayName,
-                    source.Kind,
-                    DetermineCaptureKind(profile, source.Id, source.Kind),
-                    FormatInputSource(source)));
-            }
-
-            BindableSourceItem? selected = bindableSourceItems.FirstOrDefault(item =>
-                string.Equals(item.Id, selectedSourceId, StringComparison.OrdinalIgnoreCase));
-            BindingSourceComboBox.SelectedItem = selected ?? bindableSourceItems.FirstOrDefault();
-            UpdateSelectedBindingText();
-        }
-        finally
-        {
-            isRefreshingBindingUi = false;
-            RefreshBindingInvertUi();
-        }
+        RefreshBindingUi();
     }
 
     private void OnInputTimerTick(object? sender, EventArgs e)
@@ -562,7 +544,7 @@ public partial class MainWindow : Window
             RefreshAppearanceUi();
             RefreshElementAppearanceUi();
             NewProfileNameTextBox.Text = $"{profile.Name} Copy";
-            ProfileStatusText.Text = $"Active: {profile.Name}";
+            ProfileStatusText.Text = profile.Name;
             FooterStatusText.Text = $"Applied profile '{profile.Name}'.";
             log.Info($"Active profile changed to {profile.Id}.");
         }
@@ -826,71 +808,6 @@ public partial class MainWindow : Window
         FooterStatusText.Text = "Desktop overlay position reset.";
     }
 
-    private void BindingSourceComboBox_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        UpdateSelectedBindingText();
-    }
-
-    private void BindingDetailComboBox_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        RefreshBindingInvertUi();
-    }
-
-    private async void BindingInvertAxisCheckBox_OnChanged(object sender, RoutedEventArgs e)
-    {
-        if (isRefreshingBindingUi)
-        {
-            return;
-        }
-
-        if (BindingDetailComboBox.SelectedItem is not BindingDetailItem binding)
-        {
-            return;
-        }
-
-        try
-        {
-            profile = ProfileEditor.SetJoystickAxisInverted(profile, binding.SourceId, BindingInvertAxisCheckBox.IsChecked == true);
-            await SaveAndActivateProfileAsync();
-            stateEngine.Reset();
-            RefreshBindingUi((BindingSourceComboBox.SelectedItem as BindableSourceItem)?.Id);
-            FooterStatusText.Text = BindingInvertAxisCheckBox.IsChecked == true
-                ? $"Inverted controller axis '{binding.DisplayName}'."
-                : $"Restored controller axis '{binding.DisplayName}'.";
-        }
-        catch (Exception exception)
-        {
-            log.Error("Failed to update controller axis inversion.", exception);
-            FooterStatusText.Text = $"Could not update axis inversion: {exception.Message}";
-            RefreshBindingInvertUi();
-        }
-    }
-
-    private async void RemoveSelectedBindingButton_OnClick(object sender, RoutedEventArgs e)
-    {
-        if (BindingSourceComboBox.SelectedItem is not BindableSourceItem action ||
-            BindingDetailComboBox.SelectedItem is not BindingDetailItem binding)
-        {
-            FooterStatusText.Text = "Select an action binding before removing.";
-            return;
-        }
-
-        try
-        {
-            profile = ProfileEditor.RemoveInputBinding(profile, action.Id, binding.SourceId);
-            await SaveAndActivateProfileAsync();
-            stateEngine.Reset();
-            RefreshBindingUi(action.Id);
-            FooterStatusText.Text = $"Removed binding '{binding.DisplayName}' from '{action.DisplayName}'.";
-            log.Info($"Removed binding '{binding.SourceId}' from '{action.Id}' in profile {profile.Id}.");
-        }
-        catch (Exception exception)
-        {
-            log.Error("Failed to remove binding.", exception);
-            FooterStatusText.Text = $"Could not remove binding: {exception.Message}";
-        }
-    }
-
     private void AppearancePresetComboBox_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (isLoadingAppearance)
@@ -1088,72 +1005,6 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void CaptureSelectedBindingButton_OnClick(object sender, RoutedEventArgs e)
-    {
-        if (BindingSourceComboBox.SelectedItem is not BindableSourceItem item)
-        {
-            FooterStatusText.Text = "Select an input source before capturing.";
-            return;
-        }
-
-        captureCancellation?.Cancel();
-        captureCancellation?.Dispose();
-        int sessionId = Interlocked.Increment(ref captureSessionId);
-        captureCancellation = new CancellationTokenSource();
-        captureCancellation.CancelAfter(TimeSpan.FromSeconds(10));
-        CaptureSelectedBindingButton.IsEnabled = false;
-        FooterStatusText.Text = item.CaptureKind is null
-            ? $"Listening for button input or axis movement for '{item.DisplayName}'..."
-            : item.CaptureKind == InputSourceKind.Axis
-            ? $"Listening for axis movement for '{item.DisplayName}'..."
-            : $"Listening for button input for '{item.DisplayName}'...";
-
-        try
-        {
-            InputCaptureResult result = await inputProvider.CaptureNextBindingAsync(item.CaptureKind, captureCancellation.Token);
-            if (!IsCurrentCaptureSession(sessionId))
-            {
-                return;
-            }
-
-            profile = ProfileEditor.ReplaceInputSource(profile, item.Id, result.CapturedSource);
-            await SaveAndActivateProfileAsync();
-            if (!IsCurrentCaptureSession(sessionId))
-            {
-                return;
-            }
-
-            RefreshBindingUi(item.Id);
-            FooterStatusText.Text = $"Bound '{item.DisplayName}' to {result.DisplayText}.";
-            log.Info($"Bound '{item.Id}' to {result.DisplayText} in profile {profile.Id}.");
-        }
-        catch (OperationCanceledException)
-        {
-            if (IsCurrentCaptureSession(sessionId))
-            {
-                FooterStatusText.Text = "Capture timed out.";
-                log.Info($"Binding capture timed out for '{item.Id}' in profile {profile.Id}.");
-            }
-        }
-        catch (Exception exception)
-        {
-            if (IsCurrentCaptureSession(sessionId))
-            {
-                log.Error("Binding capture failed.", exception);
-                FooterStatusText.Text = $"Capture failed: {exception.Message}";
-            }
-        }
-        finally
-        {
-            if (IsCurrentCaptureSession(sessionId))
-            {
-                CaptureSelectedBindingButton.IsEnabled = true;
-                captureCancellation?.Dispose();
-                captureCancellation = null;
-            }
-        }
-    }
-
     private async Task SaveAndActivateProfileAsync()
     {
         ProfileValidator.ThrowIfInvalid(profile);
@@ -1163,69 +1014,7 @@ public partial class MainWindow : Window
             ActiveProfileId = profile.Id
         };
         await settingsStore.SaveAsync(appSettings);
-        ProfileStatusText.Text = $"Active: {profile.Name}";
-    }
-
-    private void UpdateSelectedBindingText()
-    {
-        if (BindingSourceComboBox.SelectedItem is BindableSourceItem item)
-        {
-            SelectedBindingText.Text = item.BindingText;
-            RefreshBindingDetailUi(item.Id);
-        }
-        else
-        {
-            SelectedBindingText.Text = "(none)";
-            bindingDetailItems.Clear();
-            RefreshBindingInvertUi();
-        }
-    }
-
-    private void RefreshBindingDetailUi(string actionSourceId)
-    {
-        bindingDetailItems.Clear();
-        InputSource? action = profile.InputSources.FirstOrDefault(source =>
-            SourceIdEquals(source.Id, actionSourceId));
-        if (action is null)
-        {
-            RemoveSelectedBindingButton.IsEnabled = false;
-            return;
-        }
-
-        foreach (BindingDetailItem item in CreateBindingDetails(action))
-        {
-            bindingDetailItems.Add(item);
-        }
-
-        BindingDetailComboBox.SelectedItem = bindingDetailItems.FirstOrDefault();
-        RemoveSelectedBindingButton.IsEnabled = bindingDetailItems.Count > 1;
-        RefreshBindingInvertUi();
-    }
-
-    private void RefreshBindingInvertUi()
-    {
-        bool wasRefreshing = isRefreshingBindingUi;
-        isRefreshingBindingUi = true;
-        try
-        {
-            if (BindingDetailComboBox.SelectedItem is BindingDetailItem binding &&
-                profile.InputSources.FirstOrDefault(source => SourceIdEquals(source.Id, binding.SourceId)) is JoystickAxisInputSource axis)
-            {
-                BindingInvertAxisCheckBox.Visibility = Visibility.Visible;
-                BindingInvertAxisCheckBox.IsEnabled = true;
-                BindingInvertAxisCheckBox.IsChecked = axis.Invert;
-            }
-            else
-            {
-                BindingInvertAxisCheckBox.Visibility = Visibility.Collapsed;
-                BindingInvertAxisCheckBox.IsEnabled = false;
-                BindingInvertAxisCheckBox.IsChecked = false;
-            }
-        }
-        finally
-        {
-            isRefreshingBindingUi = wasRefreshing;
-        }
+        ProfileStatusText.Text = profile.Name;
     }
 
     private void RefreshAppearanceUi()
@@ -1812,9 +1601,8 @@ public partial class MainWindow : Window
         }
 
         isClosing = true;
-        Interlocked.Increment(ref captureSessionId);
         inputTimer.Stop();
-        captureCancellation?.Cancel();
+        CancelActiveCapture();
         updateCheckCancellation.Cancel();
         if (desktopOverlayWindow is not null)
         {
@@ -1847,7 +1635,6 @@ public partial class MainWindow : Window
         inputProvider.Dispose();
         releaseUpdateService.Dispose();
         updateCheckCancellation.Dispose();
-        captureCancellation?.Dispose();
         if (System.Windows.Application.Current is App app)
         {
             app.CompleteShutdown();
@@ -1856,65 +1643,6 @@ public partial class MainWindow : Window
         {
             System.Windows.Application.Current.Shutdown();
         }
-    }
-
-    private bool IsCurrentCaptureSession(int sessionId)
-    {
-        return Volatile.Read(ref captureSessionId) == sessionId;
-    }
-
-    private void CancelActiveCapture()
-    {
-        Interlocked.Increment(ref captureSessionId);
-        captureCancellation?.Cancel();
-        captureCancellation?.Dispose();
-        captureCancellation = null;
-        CaptureSelectedBindingButton.IsEnabled = true;
-    }
-
-    private static bool IsBindableActionSource(InputSource source)
-    {
-        return !ProfileEditor.IsGeneratedBindingSource(source) &&
-            source is KeyboardKeyInputSource or MouseButtonInputSource or JoystickAxisInputSource or JoystickButtonInputSource or VirtualButtonAxisInputSource or CompositeAxisInputSource or CompositeButtonInputSource;
-    }
-
-    private static InputSourceKind? DetermineCaptureKind(OverlayProfile profile, string sourceId, InputSourceKind fallback)
-    {
-        foreach (InputSource source in profile.InputSources)
-        {
-            if (source is VirtualButtonAxisInputSource virtualAxis &&
-                (SourceIdEquals(virtualAxis.NegativeButtonSourceId, sourceId) || SourceIdEquals(virtualAxis.PositiveButtonSourceId, sourceId)))
-            {
-                return InputSourceKind.Button;
-            }
-
-            if (source is CompositeAxisInputSource compositeAxis)
-            {
-                foreach (AxisComponent component in compositeAxis.Components)
-                {
-                    if (SourceIdEquals(component.SourceId, sourceId))
-                    {
-                        return component.SourceKind;
-                    }
-                }
-            }
-        }
-
-        foreach (WidgetDefinition widget in profile.Widgets)
-        {
-            switch (widget)
-            {
-                case StickWidgetDefinition stick when SourceIdEquals(stick.XSourceId, sourceId) || SourceIdEquals(stick.YSourceId, sourceId):
-                case ThrottleWidgetDefinition throttle when SourceIdEquals(throttle.SourceId, sourceId):
-                case RollWidgetDefinition roll when SourceIdEquals(roll.SourceId, sourceId):
-                case RollValueWidgetDefinition rollValue when SourceIdEquals(rollValue.SourceId, sourceId):
-                    return InputSourceKind.Axis;
-                case StateTextWidgetDefinition stateText when SourceIdEquals(stateText.SourceId, sourceId):
-                    return null;
-            }
-        }
-
-        return fallback;
     }
 
     private static bool SourceIdEquals(string left, string right)
@@ -2027,54 +1755,7 @@ public partial class MainWindow : Window
         return $"axes{Environment.NewLine}{axisText}{Environment.NewLine}{Environment.NewLine}buttons{Environment.NewLine}{buttonText}";
     }
 
-    private static string FormatInputSource(InputSource source)
-    {
-        return source switch
-        {
-            KeyboardKeyInputSource keyboard => $"Keyboard {keyboard.Key}",
-            MouseButtonInputSource mouse => $"Mouse {mouse.Button}",
-            JoystickAxisInputSource axis => $"{axis.DeviceId} axis {axis.AxisIndex}{(axis.Invert ? " inverted" : string.Empty)}",
-            JoystickButtonInputSource button => $"{button.DeviceId} button {button.ButtonIndex}{(button.Invert ? " inverted" : string.Empty)}",
-            VirtualButtonAxisInputSource buttonAxis => $"{buttonAxis.NegativeButtonSourceId} / {buttonAxis.PositiveButtonSourceId}",
-            CompositeAxisInputSource composite => $"{composite.Components.Count} components",
-            CompositeButtonInputSource composite => $"{composite.SourceIds.Count} buttons",
-            _ => source.GetType().Name
-        };
-    }
-
-    private IReadOnlyList<BindingDetailItem> CreateBindingDetails(InputSource action)
-    {
-        return action switch
-        {
-            CompositeAxisInputSource axis => axis.Components
-                .Select(component => CreateBindingDetail(component.SourceId, component.SourceKind))
-                .ToArray(),
-            CompositeButtonInputSource button => button.SourceIds
-                .Select(sourceId => CreateBindingDetail(sourceId, InputSourceKind.Button))
-                .ToArray(),
-            _ => new[]
-            {
-                new BindingDetailItem(action.Id, $"{action.DisplayName}: {FormatInputSource(action)}", action.Kind)
-            }
-        };
-    }
-
-    private BindingDetailItem CreateBindingDetail(string sourceId, InputSourceKind sourceKind)
-    {
-        InputSource? source = profile.InputSources.FirstOrDefault(item =>
-            SourceIdEquals(item.Id, sourceId));
-        string display = source is null
-            ? sourceId
-            : $"{source.DisplayName}: {FormatInputSource(source)}";
-        return new BindingDetailItem(sourceId, display, sourceKind);
-    }
-
     private sealed record ProfileSelectionItem(string Id, string Name);
-
-    private sealed record BindableSourceItem(string Id, string DisplayName, InputSourceKind SourceKind, InputSourceKind? CaptureKind, string BindingText)
-    {
-        public string Kind => CaptureKind is null ? "Button or Axis" : CaptureKind.Value.ToString();
-    }
 
     private sealed record AppearancePresetItem(
         string Id,
@@ -2085,8 +1766,6 @@ public partial class MainWindow : Window
         RgbaColor FrameActiveColor,
         EffectSettings VisualEffects,
         EffectSettings TextEffects);
-
-    private sealed record BindingDetailItem(string SourceId, string DisplayName, InputSourceKind SourceKind);
 
     private sealed record WidgetAppearanceItem(string Id, string DisplayName);
 

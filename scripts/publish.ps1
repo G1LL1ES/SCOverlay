@@ -95,7 +95,7 @@ Unsigned app notice:
   anyway" only if you trust where this zip came from.
 
 OBS browser source:
-  Launch the app, then copy the OBS browser source URL shown in the top-right of the main window.
+  Launch the app and choose Copy URL in the OBS browser source panel on Setup.
 
 User data:
   Profiles, settings, logs, and backups are stored under %AppData%\SCOverlay.
